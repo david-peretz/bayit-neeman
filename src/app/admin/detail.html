@@ -1,0 +1,121 @@
+<header class="bar">
+  <div class="wrap bar-inner">
+    <app-logo />
+    <div class="who">
+      <button type="button" class="link-btn" (click)="signOut()">יציאה</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap page">
+  <a routerLink="/admin" class="back">חזרה לרשימה</a>
+
+  @if (loading()) {
+    <p class="state">טוען את הכרטיס…</p>
+  } @else if (card(); as c) {
+    <article>
+      <div class="card-head">
+        <div class="portrait">
+          @if (photo(); as src) {
+            <img [src]="src" [alt]="'תמונה של ' + c.first_name + ' ' + c.last_name">
+          } @else {
+            <div class="no-photo">{{ c.photo_path ? 'התמונה לא נטענה' : 'לא צורפה תמונה' }}</div>
+          }
+        </div>
+        <div class="identity">
+          <h1>{{ c.first_name }} {{ c.last_name }}</h1>
+          <p class="facts">
+            {{ c.gender === 'female' ? 'בת' : 'בן' }} {{ age(c) }}, {{ c.city }}
+          </p>
+          <p class="facts">
+            {{ maritalLabel(c.marital_status, c.gender) }}@if (c.marital_status !== 'single') {, {{ c.children_count }} ילדים}
+          </p>
+          <p class="facts">{{ levelLabels[c.religious_level] }}@if (c.eda) {, {{ edaLabels[c.eda] }}}</p>
+          <a class="btn btn-primary call" [href]="'tel:' + c.phone" dir="ltr">{{ formatPhone(c.phone) }}</a>
+        </div>
+      </div>
+
+      <section>
+        <h2>{{ c.gender === 'female' ? 'על עצמה' : 'על עצמו' }}</h2>
+        <p class="prose">{{ c.about }}</p>
+      </section>
+
+      <section>
+        <h2>{{ c.gender === 'female' ? 'מה היא מחפשת' : 'מה הוא מחפש' }}</h2>
+        <p class="prose">{{ c.looking_for }}</p>
+        @if (c.pref_age_min || c.pref_age_max) {
+          <p class="facts">
+            טווח גילים מבוקש:
+            @if (c.pref_age_min && c.pref_age_max) { {{ c.pref_age_min }} עד {{ c.pref_age_max }} }
+            @else if (c.pref_age_min) { מגיל {{ c.pref_age_min }} }
+            @else { עד גיל {{ c.pref_age_max }} }
+          </p>
+        }
+      </section>
+
+      <section>
+        <h2>פרטים</h2>
+        <dl>
+          <div><dt>תאריך לידה</dt><dd>{{ formatDate(c.birth_date) }}</dd></div>
+          <div><dt>עיסוק</dt><dd>{{ c.occupation }}</dd></div>
+          @if (c.education) { <div><dt>לימודים</dt><dd>{{ c.education }}</dd></div> }
+          @if (c.height_cm) { <div><dt>גובה</dt><dd>{{ c.height_cm }} ס״מ</dd></div> }
+          @if (c.email) { <div><dt>אימייל</dt><dd><a [href]="'mailto:' + c.email" dir="ltr">{{ c.email }}</a></dd></div> }
+          <div><dt>{{ c.gender === 'female' ? 'נרשמה' : 'נרשם' }} בתאריך</dt><dd>{{ formatDate(c.created_at) }}</dd></div>
+        </dl>
+      </section>
+
+      <section>
+        <h2>ממליצים</h2>
+        <dl>
+          <div>
+            <dt>{{ c.ref1_name }}<span class="relation">{{ c.ref1_relation }}</span></dt>
+            <dd><a [href]="'tel:' + c.ref1_phone" dir="ltr">{{ formatPhone(c.ref1_phone) }}</a></dd>
+          </div>
+          <div>
+            <dt>{{ c.ref2_name }}<span class="relation">{{ c.ref2_relation }}</span></dt>
+            <dd><a [href]="'tel:' + c.ref2_phone" dir="ltr">{{ formatPhone(c.ref2_phone) }}</a></dd>
+          </div>
+        </dl>
+      </section>
+
+      <section>
+        <h2>מי מילא את הטופס</h2>
+        @if (c.filled_by === 'self') {
+          <p>{{ filledByLabels.self }}</p>
+        } @else {
+          <dl>
+            <div>
+              <dt>{{ c.filler_name }}<span class="relation">{{ filledByLabels[c.filled_by] }}</span></dt>
+              <dd><a [href]="'tel:' + c.filler_phone" dir="ltr">{{ formatPhone(c.filler_phone) }}</a></dd>
+            </div>
+          </dl>
+          <p class="notice notice-info">
+            הטופס מולא בידי אדם אחר. לפני ההצעה הראשונה, ודאו {{ c.gender === 'female' ? 'איתה שהיא מעוניינת' : 'איתו שהוא מעוניין' }}.
+          </p>
+        }
+      </section>
+
+      <section class="danger">
+        <h2>הסרה מהמאגר</h2>
+        @if (failure(); as message) { <p class="notice notice-error" role="alert">{{ message }}</p> }
+        @if (!confirmingDelete()) {
+          <p>מוחק את הכרטיס ואת התמונה לצמיתות. משתמשים בזה כשנרשם מבקש לצאת מהמאגר.</p>
+          <button type="button" class="btn btn-ghost btn-small" (click)="confirmingDelete.set(true)">מחיקת הכרטיס</button>
+        } @else {
+          <p role="alert"><strong>למחוק את הכרטיס של {{ c.first_name }} {{ c.last_name }}?</strong> אי אפשר לשחזר אחרי המחיקה.</p>
+          <div class="confirm">
+            <button type="button" class="btn btn-danger btn-small" [disabled]="deleting()" (click)="remove(c)">
+              {{ deleting() ? 'מוחק…' : 'כן, למחוק לצמיתות' }}
+            </button>
+            <button type="button" class="btn btn-ghost btn-small" [disabled]="deleting()" (click)="confirmingDelete.set(false)">ביטול</button>
+          </div>
+        }
+      </section>
+    </article>
+  } @else if (failure(); as message) {
+    <p class="notice notice-error state" role="alert">{{ message }}</p>
+  } @else {
+    <p class="state">הכרטיס לא נמצא. ייתכן שנמחק.</p>
+  }
+</main>

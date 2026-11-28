@@ -1,0 +1,22 @@
+[build]
+  command = "npm run build"
+  publish = "dist/bayit-neeman/browser"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://ctdkxctghvkclbwcbmoa.supabase.co; connect-src 'self' https://ctdkxctghvkclbwcbmoa.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"

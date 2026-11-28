@@ -1,0 +1,200 @@
+.hero {
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(120% 70% at 30% 100%, #2a4a86 0%, transparent 60%),
+    linear-gradient(180deg, var(--ink-deep) 0%, var(--ink) 55%, #1d3261 100%);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 1.25rem;
+}
+
+.staff-link {
+  color: #c9d5ea;
+  font-size: .95rem;
+  text-decoration: none;
+  padding: .5rem 0;
+  &:hover { color: #fff; text-decoration: underline; }
+}
+
+.hero-grid {
+  display: grid;
+  gap: 1.5rem;
+  padding-top: 1.5rem;
+}
+
+.hero-text {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+
+  h1 {
+    color: #fff;
+    font-size: clamp(2.6rem, 10.5vw, 4.6rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -.01em;
+    max-width: 11ch;
+  }
+}
+
+.lead {
+  font-size: clamp(1.1rem, 2.2vw, 1.3rem);
+  color: #dbe4f3;
+  max-width: 34ch;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin-top: .5rem;
+}
+
+.text-link {
+  color: #fff;
+  font-weight: 500;
+  text-underline-offset: .3em;
+}
+
+.hero-art {
+  width: min(100%, 30rem);
+  margin-inline: auto;
+  margin-bottom: -1px;
+}
+
+@media (min-width: 56rem) {
+  .hero-grid {
+    grid-template-columns: 1fr 1.05fr;
+    align-items: end;
+    gap: 2rem;
+    padding-top: 2.5rem;
+  }
+  .hero-text { align-self: center; padding-bottom: 4rem; }
+  .hero-art { width: 100%; max-width: 34rem; }
+}
+
+/* איך זה עובד */
+.how {
+  padding-block: clamp(3.5rem, 8vw, 6rem);
+
+  h2 { font-size: clamp(1.9rem, 4.5vw, 2.6rem); }
+}
+
+.steps {
+  list-style: none;
+  margin: 2.25rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2.25rem;
+
+  li { display: grid; gap: .5rem; align-content: start; }
+  h3 { font-size: 1.45rem; }
+  p { color: var(--muted); max-width: 32ch; }
+}
+
+.letter {
+  font: 800 3.4rem/1 var(--display);
+  color: var(--wine);
+  border-bottom: 3px solid var(--gold);
+  padding-bottom: .5rem;
+  margin-bottom: .5rem;
+  justify-self: start;
+  min-width: 3.25rem;
+}
+
+@media (min-width: 48rem) {
+  .steps { grid-template-columns: repeat(3, 1fr); gap: 3rem; }
+}
+
+/* דיסקרטיות */
+.discretion {
+  background: #fff;
+  border-block: 1px solid var(--mist);
+  /* פסי טלית בקצה */
+  background-image: linear-gradient(
+    to left,
+    var(--techelet) 0 10px, transparent 10px 16px,
+    var(--techelet) 16px 19px, transparent 19px
+  );
+  background-repeat: no-repeat;
+}
+
+.discretion-grid {
+  display: grid;
+  gap: 2rem;
+  padding-block: clamp(3.5rem, 8vw, 5.5rem);
+  padding-inline-start: 1.25rem;
+}
+
+.discretion-intro {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+
+  h2 { font-size: clamp(1.9rem, 4.5vw, 2.6rem); }
+  p { color: var(--muted); max-width: 36ch; }
+}
+
+.promises {
+  margin: 0;
+  display: grid;
+
+  > div {
+    padding-block: 1.1rem;
+    border-top: 1px solid var(--line);
+    &:last-child { border-bottom: 1px solid var(--line); }
+  }
+  dt { font: 700 1.3rem/1.3 var(--display); color: var(--ink); }
+  dd { margin: .25rem 0 0; color: var(--muted); }
+}
+
+@media (min-width: 56rem) {
+  .discretion-grid { grid-template-columns: 1fr 1.25fr; gap: 4rem; }
+}
+
+/* למי */
+.who {
+  padding-block: clamp(3.5rem, 8vw, 5.5rem);
+  display: grid;
+  gap: 1rem;
+
+  h2 { font-size: clamp(1.9rem, 4.5vw, 2.6rem); }
+  p { max-width: 60ch; font-size: 1.15rem; }
+}
+
+/* סיום */
+.closing {
+  background: var(--wine);
+  color: #fff;
+
+  h2 { color: #fff; font-size: clamp(1.7rem, 4vw, 2.3rem); }
+}
+
+.closing-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-block: 2.75rem;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 2rem;
+  color: var(--muted);
+  font-size: .95rem;
+
+  strong { font: 700 1.2rem var(--display); color: var(--ink); }
+}

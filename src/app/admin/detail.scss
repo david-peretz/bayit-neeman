@@ -1,0 +1,84 @@
+@use './admin-bar';
+
+.page { max-width: 48rem; padding-block: 1.5rem 4rem; }
+.back { display: inline-block; padding-block: .4rem; font-size: .95rem; }
+.state { margin-top: 2rem; color: var(--muted); }
+
+.card-head {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 1rem;
+  padding-bottom: 2rem;
+  border-bottom: 3px solid var(--gold);
+}
+@media (min-width: 36rem) {
+  .card-head { grid-template-columns: 13rem 1fr; align-items: start; }
+}
+
+.portrait {
+  img, .no-photo {
+    width: 100%;
+    max-width: 13rem;
+    aspect-ratio: 4 / 5;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+  }
+  img { object-fit: cover; }
+  .no-photo {
+    display: grid;
+    place-items: center;
+    background: var(--mist);
+    color: var(--muted);
+    font-size: .95rem;
+    text-align: center;
+    padding: 1rem;
+  }
+}
+
+.identity {
+  display: grid;
+  gap: .3rem;
+  justify-items: start;
+
+  h1 { font-size: clamp(2rem, 6vw, 2.8rem); font-weight: 800; margin-bottom: .35rem; }
+}
+.facts { color: var(--muted); font-size: 1.08rem; }
+.call { margin-top: 1rem; }
+
+section {
+  padding-block: 1.75rem;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: .9rem;
+
+  h2 { font-size: 1.45rem; }
+}
+
+.prose { white-space: pre-line; max-width: 65ch; overflow-wrap: anywhere; }
+
+dl {
+  margin: 0;
+  display: grid;
+
+  > div {
+    display: grid;
+    grid-template-columns: minmax(8rem, 1fr) 2fr;
+    gap: 1rem;
+    padding-block: .6rem;
+    border-top: 1px solid var(--mist);
+    &:first-child { border-top: 0; padding-top: 0; }
+  }
+  dt { color: var(--muted); }
+  dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+}
+.relation { display: block; font-size: .9rem; }
+section:nth-of-type(4) dt, section:nth-of-type(5) dt { color: var(--ink); font-weight: 600; }
+section:nth-of-type(4) .relation, section:nth-of-type(5) .relation { color: var(--muted); font-weight: 400; }
+
+.danger {
+  border-bottom: 0;
+  justify-items: start;
+  p { color: var(--muted); max-width: 52ch; }
+  p strong { color: var(--danger); }
+}
+.confirm { display: flex; flex-wrap: wrap; gap: .6rem; }

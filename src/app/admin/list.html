@@ -1,0 +1,100 @@
+<header class="bar">
+  <div class="wrap bar-inner">
+    <app-logo />
+    <div class="who">
+      @if (shadchanName()) { <span>{{ shadchanName() }}</span> }
+      <button type="button" class="link-btn" (click)="signOut()">יציאה</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap page">
+  <div class="head">
+    <div>
+      <h1>הנרשמים</h1>
+      @if (!loading() && !failure()) {
+        <p class="summary">
+          {{ counts().total }} כרטיסים במאגר: {{ counts().men }} גברים, {{ counts().women }} נשים
+        </p>
+      }
+    </div>
+    <button type="button" class="btn btn-ghost btn-small" (click)="exportCsv()" [disabled]="!shown().length">
+      ייצוא לקובץ Excel
+    </button>
+  </div>
+
+  <form #filterForm class="filters" (submit)="$event.preventDefault()" aria-label="סינון הרשימה">
+    <label class="f-text">
+      <span>חיפוש</span>
+      <input type="search" placeholder="שם, עיר או עיסוק" (input)="setText('text', $event)">
+    </label>
+    <label>
+      <span>מין</span>
+      <select (change)="setText('gender', $event)">
+        <option value="">הכול</option>
+        <option value="male">גברים</option>
+        <option value="female">נשים</option>
+      </select>
+    </label>
+    <label>
+      <span>מצב משפחתי</span>
+      <select (change)="setText('marital_status', $event)">
+        <option value="">הכול</option>
+        @for (s of statuses; track s) { <option [value]="s">{{ maritalLabel(s) }}</option> }
+      </select>
+    </label>
+    <label class="f-level">
+      <span>רמה דתית</span>
+      <select (change)="setText('religious_level', $event)">
+        <option value="">הכול</option>
+        @for (l of levels; track l) { <option [value]="l">{{ levelLabels[l] }}</option> }
+      </select>
+    </label>
+    <label class="f-age">
+      <span>מגיל</span>
+      <input type="number" dir="ltr" inputmode="numeric" min="18" max="99" (input)="setAge('ageMin', $event)">
+    </label>
+    <label class="f-age">
+      <span>עד גיל</span>
+      <input type="number" dir="ltr" inputmode="numeric" min="18" max="99" (input)="setAge('ageMax', $event)">
+    </label>
+    @if (filtering()) {
+      <button type="button" class="link-btn clear" (click)="clearFilters(filterForm)">ניקוי הסינון</button>
+    }
+  </form>
+
+  @if (loading()) {
+    <p class="state">טוען את הרשימה…</p>
+  } @else if (failure(); as message) {
+    <div class="state">
+      <p class="notice notice-error" role="alert">{{ message }}</p>
+      <button type="button" class="btn btn-ghost btn-small" (click)="load()">ניסיון נוסף</button>
+    </div>
+  } @else if (!counts().total) {
+    <p class="state">עדיין אין נרשמים. כרטיסים חדשים יופיעו כאן מיד אחרי שליחת הטופס.</p>
+  } @else if (!shown().length) {
+    <p class="state">אין כרטיסים שמתאימים לסינון הזה.</p>
+  } @else {
+    @if (filtering()) { <p class="shown-count" aria-live="polite">מוצגים {{ shown().length }} מתוך {{ counts().total }}</p> }
+    <ul class="rows">
+      <li class="rows-head" aria-hidden="true">
+        <span>שם</span><span>גיל</span><span>עיר</span><span>רמה דתית</span><span>מצב</span><span>תאריך הרשמה</span>
+      </li>
+      @for (r of shown(); track r.id) {
+        <li>
+          <a [routerLink]="['/admin', r.id]" class="row">
+            <span class="name">
+              <span class="dot" [class.female]="r.gender === 'female'" aria-hidden="true"></span>
+              {{ r.first_name }} {{ r.last_name }}
+            </span>
+            <span class="age"><span class="m-label">גיל </span>{{ age(r) }}</span>
+            <span class="city">{{ r.city }}</span>
+            <span class="level">{{ levelLabels[r.religious_level] }}</span>
+            <span class="status">{{ maritalLabel(r.marital_status, r.gender) }}</span>
+            <span class="date">{{ formatDate(r.created_at) }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+</main>

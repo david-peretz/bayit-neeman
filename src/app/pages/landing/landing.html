@@ -1,0 +1,76 @@
+<div class="hero">
+  <header class="wrap top">
+    <app-logo />
+    <a routerLink="/admin/login" class="staff-link">כניסת שדכנים</a>
+  </header>
+
+  <div class="wrap hero-grid">
+    <div class="hero-text">
+      <h1>להכיר דרך מי שמכיר אתכם</h1>
+      <p class="lead">
+        מאגר שידוכים סגור של קהילת השיעור. ממלאים טופס אחד, וצוות השידוכים של הקהילה
+        מחפש עבורכם הצעה מתאימה.
+      </p>
+      <div class="hero-actions">
+        <a routerLink="/register" class="btn btn-gold">מילוי טופס הרשמה</a>
+        <a routerLink="/" fragment="how" class="text-link">איך זה עובד</a>
+      </div>
+    </div>
+    <app-couple-illustration class="hero-art" />
+  </div>
+</div>
+
+<main>
+  <section id="how" class="wrap how">
+    <h2>איך זה עובד</h2>
+    <ol class="steps">
+      @for (step of steps; track step.letter) {
+        <li>
+          <span class="letter" aria-hidden="true">{{ step.letter }}</span>
+          <h3>{{ step.title }}</h3>
+          <p>{{ step.text }}</p>
+        </li>
+      }
+    </ol>
+  </section>
+
+  <section class="discretion">
+    <div class="wrap discretion-grid">
+      <div class="discretion-intro">
+        <h2>מה נשאר בינינו</h2>
+        <p>
+          בקהילה שכולם מכירים בה את כולם, דיסקרטיות היא העיקר. לכן המאגר בנוי
+          כך שרק מי שצריך לראות, רואה.
+        </p>
+      </div>
+      <dl class="promises">
+        @for (promise of promises; track promise.title) {
+          <div>
+            <dt>{{ promise.title }}</dt>
+            <dd>{{ promise.text }}</dd>
+          </div>
+        }
+      </dl>
+    </div>
+  </section>
+
+  <section class="wrap who">
+    <h2>למי המאגר מיועד</h2>
+    <p>
+      לחברי השיעור ולבני משפחותיהם, מגיל 18 ומעלה: רווקים ורווקות, גרושים וגרושות,
+      אלמנים ואלמנות. הורים וקרובי משפחה מוזמנים למלא עבור מי שביקש מהם.
+    </p>
+  </section>
+
+  <section class="closing">
+    <div class="wrap closing-inner">
+      <h2>הטופס לוקח כחמש דקות</h2>
+      <a routerLink="/register" class="btn btn-gold">מילוי טופס הרשמה</a>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <p><strong>בית נאמן</strong><br>מאגר השידוכים של קהילת השיעור</p>
+  <a routerLink="/admin/login">כניסת שדכנים</a>
+</footer>

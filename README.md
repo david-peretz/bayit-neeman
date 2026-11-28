@@ -1,59 +1,57 @@
-# BayitNeeman
+# בית נאמן
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
+מאגר שידוכים סגור לקהילת השיעור. שלב 1: טופס הרשמה ציבורי ומסך צפייה לשדכנים מורשים.
 
-## Development server
+- **צד לקוח:** Angular 22 (standalone, signals, zoneless), מתארח ב-Netlify.
+- **נתונים:** Supabase (Postgres, Auth, Storage), פרויקט `bayit-neeman` באזור eu-central-1.
 
-To start a local development server, run:
+## מסכים
 
-```bash
-ng serve
+| נתיב | מה יש שם |
+|---|---|
+| `/` | דף כניסה |
+| `/register` | טופס הרשמה (פתוח לכולם) |
+| `/thanks` | אישור קבלה |
+| `/admin/login` | כניסת שדכנים (אימייל וסיסמה) |
+| `/admin` | רשימת הנרשמים, סינון וייצוא ל-CSV |
+| `/admin/:id` | כרטיס מלא, תמונה ומחיקה |
+
+## מי רואה מה
+
+ההגנה נאכפת במסד (Row Level Security), לא במסך:
+
+- **אורח:** יכול רק להוסיף כרטיס ולהעלות תמונה. אין לו קריאה, עדכון או מחיקה.
+- **שדכן:** משתמש מחובר שהאימייל המאומת שלו מופיע בטבלת `shadchanim`. יכול לקרוא ולמחוק כרטיסים ותמונות.
+- **משתמש מחובר שאינו שדכן:** לא רואה כלום.
+- התמונות בדלי פרטי (`photos`) ומוצגות דרך קישור חתום שתקף 10 דקות.
+- המסד דוחה: גיל מתחת ל-18, טופס בלי הסכמה, וטופס שמילא הורה בלי אישור שהמועמד יודע.
+
+## הוספת שדכן
+
+1. ב-Supabase: Authentication ← Users ← Add user, עם אימייל וסיסמה, ולסמן Auto Confirm.
+2. ב-SQL Editor:
+
+```sql
+insert into public.shadchanim (email, full_name) values ('name@example.org', 'שם מלא');
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+האימייל באותיות קטנות. להסרת הרשאה מוחקים את השורה.
 
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## פיתוח
 
 ```bash
-ng generate component component-name
+npm install
+npm start                                # מול המסד האמיתי
+npx ng serve --configuration demo        # מצב הדגמה: נתונים בדויים בזיכרון, בלי מסד
+npm test -- --watch=false
+npm run build                            # הפלט ב-dist/bayit-neeman/browser
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+`src/environments/environment.ts` מכיל את כתובת הפרויקט ואת מפתח ה-publishable. המפתח הזה מיועד לדפדפן ואינו סודי.
 
-```bash
-ng generate --help
-```
+## מה לא קיים עדיין
 
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- מעקב הצעות וסטטוסים, והתאמה אוטומטית.
+- אימות ב-SMS של המועמד כשהורה ממלא. כרגע השדכן מוודא טלפונית לפני ההצעה הראשונה.
+- גיבוי אוטומטי (דורש Supabase Pro). בינתיים: ייצוא ל-CSV ממסך הניהול.
+- נוסח ההסכמה בטופס הוא טיוטה ולא עבר עורך דין.
