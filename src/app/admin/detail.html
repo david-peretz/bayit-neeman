@@ -28,7 +28,7 @@
             {{ c.gender === 'female' ? 'בת' : 'בן' }} {{ age(c) }}, {{ c.city }}
           </p>
           <p class="facts">
-            {{ maritalLabel(c.marital_status, c.gender) }}@if (c.marital_status !== 'single') {, {{ c.children_count }} ילדים}
+            {{ maritalLabel(c.marital_status, c.gender) }}@if (c.marital_status !== 'single') {, {{ c.children_count === 0 ? 'בלי ילדים' : c.children_count === 1 ? 'ילד אחד' : c.children_count + ' ילדים' }}}
           </p>
           <p class="facts">{{ levelLabels[c.religious_level] }}@if (c.eda) {, {{ edaLabels[c.eda] }}}</p>
           <a class="btn btn-primary call" [href]="'tel:' + c.phone" dir="ltr">{{ formatPhone(c.phone) }}</a>
