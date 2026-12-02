@@ -24,44 +24,76 @@
         </div>
         <div class="identity">
           <h1>{{ c.first_name }} {{ c.last_name }}</h1>
-          <p class="facts">
-            {{ c.gender === 'female' ? 'בת' : 'בן' }} {{ age(c) }}, {{ c.city }}
-          </p>
-          <p class="facts">
-            {{ maritalLabel(c.marital_status, c.gender) }}@if (c.marital_status !== 'single') {, {{ c.children_count === 0 ? 'בלי ילדים' : c.children_count === 1 ? 'ילד אחד' : c.children_count + ' ילדים' }}}
-          </p>
-          <p class="facts">{{ levelLabels[c.religious_level] }}@if (c.eda) {, {{ edaLabels[c.eda] }}}</p>
-          <a class="btn btn-primary call" [href]="'tel:' + c.phone" dir="ltr">{{ formatPhone(c.phone) }}</a>
+          @if (!c.is_complete) { <span class="badge">כרטיס חלקי</span> }
+          @if (c.birth_date || c.city) {
+            <p class="facts">
+              @if (c.birth_date) { {{ c.gender === 'female' ? 'בת' : c.gender === 'male' ? 'בן' : 'גיל' }} {{ age(c) }}@if (c.city) {,} }
+              {{ c.city ?? '' }}
+            </p>
+          }
+          @if (c.marital_status) {
+            <p class="facts">
+              {{ maritalLabel(c.marital_status, c.gender ?? '') }}@if (c.marital_status !== 'single') {, {{ c.children_count === 0 ? 'בלי ילדים' : c.children_count === 1 ? 'ילד אחד' : c.children_count + ' ילדים' }}}
+            </p>
+          }
+          @if (c.religious_level || c.eda) {
+            <p class="facts">{{ c.religious_level ? levelLabels[c.religious_level] : '' }}@if (c.religious_level && c.eda) {, }{{ c.eda ? edaLabels[c.eda] : '' }}</p>
+          }
+          <div class="head-actions">
+            <a class="btn btn-primary" [href]="'tel:' + c.phone" dir="ltr">{{ formatPhone(c.phone) }}</a>
+            <a class="btn btn-ghost" [routerLink]="['/admin', c.id, 'edit']">{{ c.is_complete ? 'עריכה' : 'השלמת הכרטיס' }}</a>
+          </div>
         </div>
       </div>
 
-      <section>
-        <h2>{{ c.gender === 'female' ? 'על עצמה' : 'על עצמו' }}</h2>
-        <p class="prose">{{ c.about }}</p>
-      </section>
+      @if (!c.is_complete) {
+        <section class="partial">
+          <h2>מה חסר כדי שהכרטיס יהיה שלם</h2>
+          <ul>
+            @for (item of missing(c); track item) { <li>{{ item }}</li> }
+          </ul>
+        </section>
+      }
 
-      <section>
-        <h2>{{ c.gender === 'female' ? 'מה היא מחפשת' : 'מה הוא מחפש' }}</h2>
-        <p class="prose">{{ c.looking_for }}</p>
-        @if (c.pref_age_min || c.pref_age_max) {
-          <p class="facts">
-            טווח גילים מבוקש:
-            @if (c.pref_age_min && c.pref_age_max) { {{ c.pref_age_min }} עד {{ c.pref_age_max }} }
-            @else if (c.pref_age_min) { מגיל {{ c.pref_age_min }} }
-            @else { עד גיל {{ c.pref_age_max }} }
-          </p>
-        }
-      </section>
+      @if (c.staff_note) {
+        <section>
+          <h2>הערה פנימית</h2>
+          <p class="prose">{{ c.staff_note }}</p>
+        </section>
+      }
+
+      @if (c.about) {
+        <section>
+          <h2>{{ c.gender === 'female' ? 'על עצמה' : c.gender === 'male' ? 'על עצמו' : 'על המועמד/ת' }}</h2>
+          <p class="prose">{{ c.about }}</p>
+        </section>
+      }
+
+      @if (c.looking_for || c.pref_age_min || c.pref_age_max) {
+        <section>
+          <h2>{{ c.gender === 'female' ? 'מה היא מחפשת' : c.gender === 'male' ? 'מה הוא מחפש' : 'מה מחפשים' }}</h2>
+          @if (c.looking_for) { <p class="prose">{{ c.looking_for }}</p> }
+          @if (c.pref_age_min || c.pref_age_max) {
+            <p class="facts">
+              טווח גילים מבוקש:
+              @if (c.pref_age_min && c.pref_age_max) { {{ c.pref_age_min }} עד {{ c.pref_age_max }} }
+              @else if (c.pref_age_min) { מגיל {{ c.pref_age_min }} }
+              @else { עד גיל {{ c.pref_age_max }} }
+            </p>
+          }
+        </section>
+      }
 
       <section>
         <h2>פרטים</h2>
         <dl>
-          <div><dt>תאריך לידה</dt><dd>{{ formatDate(c.birth_date) }}</dd></div>
-          <div><dt>עיסוק</dt><dd>{{ c.occupation }}</dd></div>
+          @if (c.birth_date) { <div><dt>תאריך לידה</dt><dd>{{ formatDate(c.birth_date) }}</dd></div> }
+          @if (c.occupation) { <div><dt>עיסוק</dt><dd>{{ c.occupation }}</dd></div> }
           @if (c.education) { <div><dt>לימודים</dt><dd>{{ c.education }}</dd></div> }
           @if (c.height_cm) { <div><dt>גובה</dt><dd>{{ c.height_cm }} ס״מ</dd></div> }
           @if (c.email) { <div><dt>אימייל</dt><dd><a [href]="'mailto:' + c.email" dir="ltr">{{ c.email }}</a></dd></div> }
-          <div><dt>{{ c.gender === 'female' ? 'נרשמה' : 'נרשם' }} בתאריך</dt><dd>{{ formatDate(c.created_at) }}</dd></div>
+          <div><dt>{{ c.created_by ? 'הוזן בתאריך' : c.gender === 'female' ? 'נרשמה בתאריך' : 'נרשם בתאריך' }}</dt><dd>{{ formatDate(c.created_at) }}</dd></div>
+          @if (c.created_by) { <div><dt>הוזן על ידי</dt><dd dir="ltr" class="ltr-cell">{{ c.created_by }}</dd></div> }
         </dl>
       </section>
 
@@ -88,18 +120,22 @@
       </section>
 
       <section>
-        <h2>מי מילא את הטופס</h2>
+        <h2>{{ c.created_by ? 'מי מסר את הפרטים' : 'מי מילא את הטופס' }}</h2>
         @if (c.filled_by === 'self') {
           <p>{{ filledByLabels.self }}</p>
         } @else {
-          <dl>
-            <div>
-              <dt>{{ c.filler_name }}<span class="relation">{{ filledByLabels[c.filled_by] }}</span></dt>
-              <dd><a [href]="'tel:' + c.filler_phone" dir="ltr">{{ formatPhone(c.filler_phone) }}</a></dd>
-            </div>
-          </dl>
+          @if (c.filler_name || c.filler_phone) {
+            <dl>
+              <div>
+                <dt>{{ c.filler_name ?? 'שם לא נמסר' }}<span class="relation">{{ filledByLabels[c.filled_by] }}</span></dt>
+                <dd>@if (c.filler_phone) { <a [href]="'tel:' + c.filler_phone" dir="ltr">{{ formatPhone(c.filler_phone) }}</a> }</dd>
+              </div>
+            </dl>
+          } @else {
+            <p>{{ filledByLabels[c.filled_by] }}</p>
+          }
           <p class="notice notice-info">
-            הטופס מולא בידי אדם אחר. לפני ההצעה הראשונה, ודאו {{ c.gender === 'female' ? 'איתה שהיא מעוניינת' : 'איתו שהוא מעוניין' }}.
+            הפרטים נמסרו בידי אדם אחר. לפני ההצעה הראשונה, ודאו {{ c.gender === 'female' ? 'איתה שהיא מעוניינת' : c.gender === 'male' ? 'איתו שהוא מעוניין' : 'עם המועמד/ת שיש עניין' }}.
           </p>
         }
       </section>

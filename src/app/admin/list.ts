@@ -22,7 +22,7 @@ export class List implements OnInit {
   protected readonly statuses = MARITAL_STATUSES;
   protected readonly maritalLabel = maritalLabel;
   protected readonly formatDate = formatDate;
-  protected readonly age = (r: Registration) => ageOn(r.birth_date);
+  protected readonly age = (r: Registration) => (r.birth_date ? ageOn(r.birth_date) : null);
 
   protected readonly loading = signal(true);
   protected readonly failure = signal<string | null>(null);
@@ -32,7 +32,7 @@ export class List implements OnInit {
   protected readonly shown = computed(() => filterRegistrations(this.all(), this.filters()));
   protected readonly filtering = computed(() => {
     const f = this.filters();
-    return !!(f.text.trim() || f.gender || f.religious_level || f.marital_status || f.ageMin != null || f.ageMax != null);
+    return !!(f.text.trim() || f.gender || f.religious_level || f.marital_status || f.completeness || f.ageMin != null || f.ageMax != null);
   });
   protected readonly counts = computed(() => {
     const list = this.all();
@@ -40,6 +40,7 @@ export class List implements OnInit {
       total: list.length,
       men: list.filter(r => r.gender === 'male').length,
       women: list.filter(r => r.gender === 'female').length,
+      partial: list.filter(r => !r.is_complete).length,
     };
   });
 
@@ -60,7 +61,7 @@ export class List implements OnInit {
     }
   }
 
-  protected setText(key: 'text' | 'gender' | 'religious_level' | 'marital_status', event: Event): void {
+  protected setText(key: 'text' | 'gender' | 'religious_level' | 'marital_status' | 'completeness', event: Event): void {
     const value = (event.target as HTMLInputElement | HTMLSelectElement).value;
     this.filters.update(f => ({ ...f, [key]: value }));
   }

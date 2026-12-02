@@ -25,6 +25,18 @@ export const routes: Routes = [
     loadComponent: () => import('./admin/list').then(m => m.List),
   },
   {
+    path: 'admin/new',
+    title: 'כרטיס חדש · בית נאמן',
+    canActivate: [shadchanGuard],
+    loadComponent: () => import('./admin/card-form').then(m => m.CardForm),
+  },
+  {
+    path: 'admin/:id/edit',
+    title: 'עריכת כרטיס · בית נאמן',
+    canActivate: [shadchanGuard],
+    loadComponent: () => import('./admin/card-form').then(m => m.CardForm),
+  },
+  {
     path: 'admin/:id',
     title: 'כרטיס · בית נאמן',
     canActivate: [shadchanGuard],

@@ -19,7 +19,7 @@ function reg(over: Partial<Registration>): Registration {
     phone: '0501234567', email: null, photo_path: null,
     ref1_name: 'ר1', ref1_phone: '0521111111', ref1_relation: 'חבר',
     ref2_name: 'ר2', ref2_phone: '0522222222', ref2_relation: 'רב',
-    consent: true, consent_version: 't', ...over,
+    consent: true, consent_version: 't', is_complete: true, created_by: null, staff_note: null, ...over,
   };
 }
 
@@ -110,6 +110,19 @@ describe('filterRegistrations', () => {
     expect(ids({ text: 'שרה לוי' })).toEqual(['b']);
     expect(ids({ text: 'אין כזה' })).toEqual([]);
   });
+  it('handles partial cards: no birth date means out of any age range, and they can be isolated', () => {
+    const withPartial = [
+      ...list,
+      reg({ id: 'p', first_name: 'דניאל', last_name: 'מרום', is_complete: false, gender: null, birth_date: null,
+            city: null, occupation: null, religious_level: null, marital_status: null }),
+    ];
+    const pick = (f: object) => filterRegistrations(withPartial, { ...EMPTY_FILTERS, ...f }, today).map(r => r.id);
+    expect(pick({})).toEqual(['a', 'b', 'c', 'p']);
+    expect(pick({ completeness: 'partial' })).toEqual(['p']);
+    expect(pick({ completeness: 'complete' })).toEqual(['a', 'b', 'c']);
+    expect(pick({ ageMin: 18 })).toEqual(['a', 'b', 'c']);
+    expect(pick({ text: 'מרום' })).toEqual(['p']);
+  });
   it('combines filters', () => {
     expect(ids({ gender: 'female', ageMin: 30 })).toEqual(['c']);
   });
@@ -138,5 +151,13 @@ describe('csv', () => {
     expect(lines[1]).toContain('אברהם,כהן,גבר,27');
     expect(lines[2]).toContain('דוד');
     expect(lines[1]).toContain('050-1234567');
+    expect(lines[0].endsWith('כרטיס שלם,הערה פנימית')).toBe(true);
+  });
+  it('exports a partial card with empty cells instead of crashing', () => {
+    const csv = toCsv([reg({ is_complete: false, gender: null, birth_date: null, city: null, marital_status: null,
+      religious_level: null, occupation: null, about: null, looking_for: null, staff_note: 'מהפתק' })], today);
+    const row = csv.slice(1).split('\r\n')[1];
+    expect(row).toContain('אברהם,כהן,,,,,');
+    expect(row.endsWith('לא,מהפתק')).toBe(true);
   });
 });

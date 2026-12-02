@@ -33,7 +33,7 @@
 
 @media (min-width: 62rem) {
   .filters {
-    grid-template-columns: 2fr 1fr 1.2fr 1.5fr .7fr .7fr auto;
+    grid-template-columns: 2fr .9fr 1.1fr 1.4fr 1fr .65fr .65fr auto;
     .f-text, .f-level, .clear { grid-column: auto; }
   }
 }
@@ -125,3 +125,18 @@
   .city, .level, .status, .date { font-size: 1rem; }
   .m-label { display: none; }
 }
+
+.head-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+
+.badge {
+  flex: none;
+  padding: .1rem .55rem;
+  border-radius: 999px;
+  background: #fbefd0;
+  border: 1px solid #e3c877;
+  color: #6b4e0a;
+  font-size: .78rem;
+  font-weight: 600;
+}
+.dot.unknown { background: transparent; border: 2px solid var(--line); }
+.unknown-cell { font-weight: 400; color: var(--muted); font-size: .9rem; }

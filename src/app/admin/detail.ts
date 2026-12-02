@@ -4,6 +4,7 @@ import { DataService, UserFacingError } from '../core/data.service';
 import { EDA_LABELS, FILLED_BY_LABELS, RELIGIOUS_LEVEL_LABELS, maritalLabel } from '../core/labels';
 import { ageOn, formatDate, formatPhone } from '../core/logic';
 import { Registration } from '../core/models';
+import { missingForComplete } from '../core/staff-card';
 import { Logo } from '../shared/logo';
 
 @Component({
@@ -26,7 +27,8 @@ export class Detail implements OnInit {
   protected readonly maritalLabel = maritalLabel;
   protected readonly formatDate = formatDate;
   protected readonly formatPhone = formatPhone;
-  protected readonly age = (r: Registration) => ageOn(r.birth_date);
+  protected readonly age = (r: Registration) => (r.birth_date ? ageOn(r.birth_date) : null);
+  protected readonly missing = (r: Registration) => missingForComplete(r);
 
   protected readonly loading = signal(true);
   protected readonly failure = signal<string | null>(null);

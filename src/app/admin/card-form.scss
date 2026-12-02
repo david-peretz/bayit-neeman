@@ -1,0 +1,7 @@
+@use './admin-bar';
+@use '../pages/register/register';
+
+.page { padding-top: 1.5rem; }
+.back-link { display: inline-block; padding-block: .4rem; font-size: .95rem; }
+.state { margin-top: 2rem; color: var(--muted); }
+.half { max-width: 22rem; }

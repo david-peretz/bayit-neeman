@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { DataService, UserFacingError } from './data.service';
-import { NewRegistration, Registration, Shadchan } from './models';
+import { NewRegistration, Registration, Shadchan, StaffCard } from './models';
 
 const wait = (ms = 250) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -17,7 +17,7 @@ function sample(n: number, over: Partial<Registration>): Registration {
     pref_age_min: null, pref_age_max: null, phone: '0500000000', email: null, photo_path: null,
     ref1_name: 'הרב ישראל לדוגמה', ref1_phone: '0520000001', ref1_relation: 'ר"מ בישיבה',
     ref2_name: 'משפחת דוגמה', ref2_phone: '0520000002', ref2_relation: 'שכנים',
-    consent: true, consent_version: 'demo', ...over,
+    consent: true, consent_version: 'demo', is_complete: true, created_by: null, staff_note: null, ...over,
   };
 }
 
@@ -47,6 +47,12 @@ export class DemoDataService extends DataService {
       occupation: 'עובדת סוציאלית' }),
     sample(7, { first_name: 'יהונתן', last_name: 'אלמוני', gender: 'male', birth_date: '2003-12-01',
       city: 'כפר סבא', religious_level: 'masorti', occupation: 'סטודנט להנדסת חשמל' }),
+    sample(9, { first_name: 'ישראל', last_name: 'חלקי', is_complete: false, created_by: 'demo@example.org',
+      gender: 'male', birth_date: null, city: 'ראש העין', marital_status: null, religious_level: null,
+      occupation: null, about: null, looking_for: null, consent: null, consent_version: null,
+      filled_by: 'parent', filler_name: null, filler_phone: null, ref1_name: null, ref1_phone: null,
+      ref1_relation: null, ref2_name: null, ref2_phone: null, ref2_relation: null,
+      staff_note: 'הפרטים הגיעו בפתק מהאמא. מחכים להשלמה.' }),
     sample(8, { first_name: 'שירה', last_name: 'אלמונית', gender: 'female', birth_date: '2001-04-25',
       city: 'רעננה', religious_level: 'torani', eda: 'yemenite', occupation: 'מעצבת גרפית',
       education: 'מדרשה, לימודי עיצוב' }),
@@ -57,7 +63,10 @@ export class DemoDataService extends DataService {
     if (photo && registration.photo_path) {
       this.photos.set(registration.photo_path, URL.createObjectURL(photo));
     }
-    this.rows = [{ ...registration, created_at: new Date().toISOString() }, ...this.rows];
+    this.rows = [
+      { ...registration, created_at: new Date().toISOString(), is_complete: true, created_by: null, staff_note: null },
+      ...this.rows,
+    ];
   }
 
   async signIn(email: string, password: string): Promise<void> {
@@ -91,5 +100,16 @@ export class DemoDataService extends DataService {
   async remove(registration: Registration): Promise<void> {
     await wait();
     this.rows = this.rows.filter(r => r.id !== registration.id);
+  }
+
+  async saveStaffCard(card: StaffCard, photo: Blob | null, existing: Registration | null): Promise<void> {
+    await wait(400);
+    if (existing?.photo_path && (photo || !card.photo_path)) this.photos.delete(existing.photo_path);
+    if (photo && card.photo_path) this.photos.set(card.photo_path, URL.createObjectURL(photo));
+    if (existing) {
+      this.rows = this.rows.map(r => (r.id === card.id ? { ...r, ...card } : r));
+    } else {
+      this.rows = [{ ...card, created_at: new Date().toISOString(), created_by: 'demo@example.org' }, ...this.rows];
+    }
   }
 }

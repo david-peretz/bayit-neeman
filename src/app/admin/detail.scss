@@ -43,7 +43,8 @@
   h1 { font-size: clamp(2rem, 6vw, 2.8rem); font-weight: 800; margin-bottom: .35rem; }
 }
 .facts { color: var(--muted); font-size: 1.08rem; }
-.call { margin-top: 1rem; }
+.head-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+.ltr-cell { text-align: right; }
 
 section {
   padding-block: 1.75rem;
@@ -72,8 +73,8 @@ dl {
   dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
 }
 .relation { display: block; font-size: .9rem; }
-section:nth-of-type(4) dt, section:nth-of-type(5) dt { color: var(--ink); font-weight: 600; }
-section:nth-of-type(4) .relation, section:nth-of-type(5) .relation { color: var(--muted); font-weight: 400; }
+dt:has(.relation) { color: var(--ink); font-weight: 600; }
+dt .relation { color: var(--muted); font-weight: 400; }
 
 .danger {
   border-bottom: 0;
@@ -82,3 +83,18 @@ section:nth-of-type(4) .relation, section:nth-of-type(5) .relation { color: var(
   p strong { color: var(--danger); }
 }
 .confirm { display: flex; flex-wrap: wrap; gap: .6rem; }
+
+.badge {
+  padding: .15rem .7rem;
+  border-radius: 999px;
+  background: #fbefd0;
+  border: 1px solid #e3c877;
+  color: #6b4e0a;
+  font-size: .85rem;
+  font-weight: 600;
+}
+
+.partial {
+  ul { margin: 0; padding-inline-start: 1.25rem; color: var(--muted); }
+  li + li { margin-top: .2rem; }
+}

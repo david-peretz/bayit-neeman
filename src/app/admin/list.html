@@ -14,13 +14,16 @@
       <h1>הנרשמים</h1>
       @if (!loading() && !failure()) {
         <p class="summary">
-          {{ counts().total }} כרטיסים במאגר: {{ counts().men }} גברים, {{ counts().women }} נשים
+          {{ counts().total }} כרטיסים במאגר: {{ counts().men }} גברים, {{ counts().women }} נשים@if (counts().partial === 1) {, מתוכם אחד חלקי} @else if (counts().partial) {, מתוכם {{ counts().partial }} חלקיים}
         </p>
       }
     </div>
-    <button type="button" class="btn btn-ghost btn-small" (click)="exportCsv()" [disabled]="!shown().length">
-      ייצוא לקובץ Excel
-    </button>
+    <div class="head-actions">
+      <a routerLink="/admin/new" class="btn btn-primary btn-small">הוספת כרטיס</a>
+      <button type="button" class="btn btn-ghost btn-small" (click)="exportCsv()" [disabled]="!shown().length">
+        ייצוא לקובץ Excel
+      </button>
+    </div>
   </div>
 
   <form #filterForm class="filters" (submit)="$event.preventDefault()" aria-label="סינון הרשימה">
@@ -48,6 +51,14 @@
       <select (change)="setText('religious_level', $event)">
         <option value="">הכול</option>
         @for (l of levels; track l) { <option [value]="l">{{ levelLabels[l] }}</option> }
+      </select>
+    </label>
+    <label class="f-level">
+      <span>כרטיסים</span>
+      <select (change)="setText('completeness', $event)">
+        <option value="">הכול</option>
+        <option value="complete">שלמים</option>
+        <option value="partial">חלקיים</option>
       </select>
     </label>
     <label class="f-age">
@@ -84,13 +95,14 @@
         <li>
           <a [routerLink]="['/admin', r.id]" class="row">
             <span class="name">
-              <span class="dot" [class.female]="r.gender === 'female'" aria-hidden="true"></span>
+              <span class="dot" [class.female]="r.gender === 'female'" [class.unknown]="!r.gender" aria-hidden="true"></span>
               {{ r.first_name }} {{ r.last_name }}
+              @if (!r.is_complete) { <span class="badge">חלקי</span> }
             </span>
-            <span class="age"><span class="m-label">גיל </span>{{ age(r) }}</span>
-            <span class="city">{{ r.city }}</span>
-            <span class="level">{{ levelLabels[r.religious_level] }}</span>
-            <span class="status">{{ maritalLabel(r.marital_status, r.gender) }}</span>
+            <span class="age">@if (r.birth_date) {<span class="m-label">גיל </span>{{ age(r) }}} @else {<span class="unknown-cell">גיל לא ידוע</span>}</span>
+            <span class="city">{{ r.city ?? '' }}</span>
+            <span class="level">{{ r.religious_level ? levelLabels[r.religious_level] : '' }}</span>
+            <span class="status">{{ r.marital_status ? maritalLabel(r.marital_status, r.gender ?? '') : '' }}</span>
             <span class="date">{{ formatDate(r.created_at) }}</span>
           </a>
         </li>

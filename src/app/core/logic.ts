@@ -57,13 +57,16 @@ export function filterRegistrations(
     if (filters.gender && r.gender !== filters.gender) return false;
     if (filters.religious_level && r.religious_level !== filters.religious_level) return false;
     if (filters.marital_status && r.marital_status !== filters.marital_status) return false;
+    if (filters.completeness === 'complete' && !r.is_complete) return false;
+    if (filters.completeness === 'partial' && r.is_complete) return false;
     if (filters.ageMin != null || filters.ageMax != null) {
+      if (!r.birth_date) return false; // בלי תאריך לידה אי אפשר לדעת אם הגיל בטווח
       const age = ageOn(r.birth_date, today);
       if (filters.ageMin != null && age < filters.ageMin) return false;
       if (filters.ageMax != null && age > filters.ageMax) return false;
     }
     if (words.length) {
-      const haystack = [r.first_name, r.last_name, r.city, r.occupation, r.education ?? '']
+      const haystack = [r.first_name, r.last_name, r.city ?? '', r.occupation ?? '', r.education ?? '']
         .join(' ').toLowerCase();
       if (!words.every(w => haystack.includes(w))) return false;
     }
@@ -94,16 +97,17 @@ export function toCsv(list: readonly Registration[], today: Date = new Date()): 
     'ילדים', 'רמה דתית', 'עדה', 'גובה', 'עיסוק', 'לימודים', 'על עצמי', 'מה אני מחפש/ת',
     'גיל מבוקש מ-', 'גיל מבוקש עד', 'טלפון', 'אימייל', 'יש תמונה', 'מי מילא', 'שם הממלא',
     'טלפון הממלא', 'ממליץ 1', 'טלפון ממליץ 1', 'קשר ממליץ 1', 'ממליץ 2', 'טלפון ממליץ 2',
-    'קשר ממליץ 2',
+    'קשר ממליץ 2', 'כרטיס שלם', 'הערה פנימית',
   ];
   const rows = list.map(r => [
-    formatDate(r.created_at), r.first_name, r.last_name, GENDER_LABELS[r.gender],
-    ageOn(r.birth_date, today), r.birth_date, r.city, maritalLabel(r.marital_status, r.gender),
-    r.children_count, RELIGIOUS_LEVEL_LABELS[r.religious_level], r.eda ? EDA_LABELS[r.eda] : '',
+    formatDate(r.created_at), r.first_name, r.last_name, r.gender ? GENDER_LABELS[r.gender] : '',
+    r.birth_date ? ageOn(r.birth_date, today) : '', r.birth_date, r.city,
+    r.marital_status ? maritalLabel(r.marital_status, r.gender ?? '') : '',
+    r.children_count, r.religious_level ? RELIGIOUS_LEVEL_LABELS[r.religious_level] : '', r.eda ? EDA_LABELS[r.eda] : '',
     r.height_cm, r.occupation, r.education, r.about, r.looking_for, r.pref_age_min, r.pref_age_max,
     formatPhone(r.phone), r.email, r.photo_path ? 'כן' : 'לא', FILLED_BY_LABELS[r.filled_by], r.filler_name,
     formatPhone(r.filler_phone), r.ref1_name, formatPhone(r.ref1_phone), r.ref1_relation, r.ref2_name, formatPhone(r.ref2_phone),
-    r.ref2_relation,
+    r.ref2_relation, r.is_complete ? 'כן' : 'לא', r.staff_note,
   ]);
   return '﻿' + [header, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n');
 }

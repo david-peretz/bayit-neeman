@@ -1,0 +1,236 @@
+<header class="bar">
+  <div class="wrap bar-inner">
+    <app-logo />
+    <div class="who">
+      <button type="button" class="link-btn" (click)="signOut()">יציאה</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap page">
+  <a [routerLink]="editing() ? ['/admin', id()] : ['/admin']" class="back-link">
+    {{ editing() ? 'חזרה לכרטיס' : 'חזרה לרשימה' }}
+  </a>
+
+  @if (loading()) {
+    <p class="state">טוען את הכרטיס…</p>
+  } @else if (notFound()) {
+    <p class="state">הכרטיס לא נמצא. ייתכן שנמחק.</p>
+  } @else {
+    <div class="intro">
+      <h1>{{ editing() ? 'עריכת כרטיס' : 'כרטיס חדש' }}</h1>
+      <p>
+        חובה רק שם וטלפון. כרטיס שחסרים בו פרטים נשמר כ"חלקי", ואפשר להשלים אותו בכל עת.
+        הוא יסומן שלם לבד כשכל הפרטים והאישור של המועמד/ת יהיו בו.
+      </p>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <fieldset>
+        <legend>פרטי חובה</legend>
+        <div class="grid two">
+          <app-field label="שם פרטי" for="first_name" [error]="error('first_name')">
+            <input id="first_name" type="text" formControlName="first_name" autocomplete="off">
+          </app-field>
+          <app-field label="שם משפחה" for="last_name" [error]="error('last_name')">
+            <input id="last_name" type="text" formControlName="last_name" autocomplete="off">
+          </app-field>
+        </div>
+        <app-field label="טלפון של המועמד/ת" for="phone" [error]="error('phone')" class="half">
+          <input id="phone" type="tel" dir="ltr" inputmode="tel" formControlName="phone" autocomplete="off">
+        </app-field>
+      </fieldset>
+
+      <fieldset>
+        <legend>פרטים אישיים</legend>
+        <div class="field">
+          <span class="label" id="gender-label">מין</span>
+          <div class="choice-row" role="radiogroup" aria-labelledby="gender-label">
+            <label class="choice"><input type="radio" formControlName="gender" value="male">גבר</label>
+            <label class="choice"><input type="radio" formControlName="gender" value="female">אישה</label>
+            <label class="choice"><input type="radio" formControlName="gender" value="">לא ידוע</label>
+          </div>
+        </div>
+
+        <div class="field" [class.group-invalid]="!!birthError()">
+          <span class="label" id="birth-label">תאריך לידה</span>
+          <div class="birth" role="group" aria-labelledby="birth-label">
+            <select formControlName="birth_day" aria-label="יום" [class.invalid]="!!birthError()">
+              <option value="">יום</option>
+              @for (d of days; track d) { <option [value]="d">{{ d }}</option> }
+            </select>
+            <select formControlName="birth_month" aria-label="חודש" [class.invalid]="!!birthError()">
+              <option value="">חודש</option>
+              @for (m of months; track m.value) { <option [value]="m.value">{{ m.name }}</option> }
+            </select>
+            <select formControlName="birth_year" aria-label="שנה" [class.invalid]="!!birthError()">
+              <option value="">שנה</option>
+              @for (y of years; track y) { <option [value]="y">{{ y }}</option> }
+            </select>
+          </div>
+          @if (birthError(); as message) { <span class="error" role="alert">{{ message }}</span> }
+        </div>
+
+        <div class="grid two">
+          <app-field label="עיר מגורים" for="city" [error]="error('city')">
+            <input id="city" type="text" formControlName="city" autocomplete="off">
+          </app-field>
+          <app-field label="גובה בס״מ" for="height_cm" [optional]="true" [error]="error('height_cm')">
+            <input id="height_cm" type="number" dir="ltr" inputmode="numeric" min="120" max="220" formControlName="height_cm">
+          </app-field>
+        </div>
+
+        <div class="grid two">
+          <app-field label="מצב משפחתי" for="marital_status">
+            <select id="marital_status" formControlName="marital_status">
+              <option value="">לא ידוע</option>
+              @for (s of statuses; track s) { <option [value]="s">{{ maritalLabel(s, gender()) }}</option> }
+            </select>
+          </app-field>
+          @if (hasFamily()) {
+            <app-field label="מספר ילדים" for="children_count" [error]="error('children_count')">
+              <input id="children_count" type="number" dir="ltr" inputmode="numeric" min="0" max="20" formControlName="children_count">
+            </app-field>
+          }
+        </div>
+
+        <div class="grid two">
+          <app-field label="רמה דתית" for="religious_level">
+            <select id="religious_level" formControlName="religious_level">
+              <option value="">לא ידוע</option>
+              @for (l of levels; track l) { <option [value]="l">{{ levelLabels[l] }}</option> }
+            </select>
+          </app-field>
+          <app-field label="עדה" for="eda" [optional]="true">
+            <select id="eda" formControlName="eda">
+              <option value="">לא צוין</option>
+              @for (e of edot; track e) { <option [value]="e">{{ edaLabels[e] }}</option> }
+            </select>
+          </app-field>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>עיסוק והיכרות</legend>
+        <div class="grid two">
+          <app-field label="עיסוק נוכחי" for="occupation" [error]="error('occupation')">
+            <input id="occupation" type="text" formControlName="occupation">
+          </app-field>
+          <app-field label="היכן למד/ה" for="education" [optional]="true" [error]="error('education')">
+            <input id="education" type="text" formControlName="education">
+          </app-field>
+        </div>
+        <app-field label="כמה מילים על המועמד/ת" for="about" [error]="error('about')">
+          <textarea id="about" formControlName="about" rows="4"></textarea>
+        </app-field>
+        <app-field label="מה מחפשים בבן/בת הזוג" for="looking_for" [error]="error('looking_for')">
+          <textarea id="looking_for" formControlName="looking_for" rows="4"></textarea>
+        </app-field>
+        <div class="field" [class.group-invalid]="!!ageRangeError()">
+          <span class="label" id="age-label">טווח גילים מבוקש <span class="optional">(לא חובה)</span></span>
+          <div class="age-range" role="group" aria-labelledby="age-label">
+            <input type="number" dir="ltr" inputmode="numeric" min="18" max="99" formControlName="pref_age_min"
+                   aria-label="מגיל" placeholder="מגיל" [class.invalid]="!!error('pref_age_min') || !!ageRangeError()">
+            <span aria-hidden="true">עד</span>
+            <input type="number" dir="ltr" inputmode="numeric" min="18" max="99" formControlName="pref_age_max"
+                   aria-label="עד גיל" placeholder="עד גיל" [class.invalid]="!!error('pref_age_max') || !!ageRangeError()">
+          </div>
+          @if (error('pref_age_min') || error('pref_age_max') || ageRangeError(); as message) {
+            <span class="error" role="alert">{{ message }}</span>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>אימייל ותמונה <span class="optional legend-optional">(לא חובה)</span></legend>
+        <app-field label="אימייל" for="email" [error]="error('email')" class="half">
+          <input id="email" type="email" dir="ltr" inputmode="email" formControlName="email" autocomplete="off">
+        </app-field>
+        <div class="field">
+          <span class="label">תמונה</span>
+          <div class="photo">
+            @if (photoPreview(); as src) {
+              <img [src]="src" alt="תמונת המועמד/ת">
+              <div class="photo-actions">
+                <label class="btn btn-ghost btn-small">
+                  החלפת תמונה
+                  <input type="file" accept="image/*" class="visually-hidden" (change)="onPhoto($event)">
+                </label>
+                <button type="button" class="btn btn-ghost btn-small" (click)="removePhoto()">הסרת התמונה</button>
+              </div>
+            } @else {
+              <label class="btn btn-ghost" [class.busy]="photoBusy()">
+                {{ photoBusy() ? 'מעבד את התמונה…' : 'בחירת תמונה' }}
+                <input type="file" accept="image/*" class="visually-hidden" [disabled]="photoBusy()" (change)="onPhoto($event)">
+              </label>
+            }
+          </div>
+          @if (photoError(); as message) { <span class="error" role="alert">{{ message }}</span> }
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>מי מסר את הפרטים</legend>
+        <div class="choice-row" role="radiogroup" aria-label="מי מסר את הפרטים">
+          <label class="choice"><input type="radio" formControlName="filled_by" value="self">המועמד/ת</label>
+          <label class="choice"><input type="radio" formControlName="filled_by" value="parent">הורה</label>
+          <label class="choice"><input type="radio" formControlName="filled_by" value="relative">קרוב/ת משפחה</label>
+        </div>
+        @if (byOther()) {
+          <div class="grid two">
+            <app-field label="שם מוסר/ת הפרטים" for="filler_name" [optional]="true" [error]="error('filler_name')">
+              <input id="filler_name" type="text" formControlName="filler_name" autocomplete="off">
+            </app-field>
+            <app-field label="טלפון" for="filler_phone" [optional]="true" [error]="error('filler_phone')">
+              <input id="filler_phone" type="tel" dir="ltr" inputmode="tel" formControlName="filler_phone" autocomplete="off">
+            </app-field>
+          </div>
+        }
+      </fieldset>
+
+      <fieldset>
+        <legend>ממליצים <span class="optional legend-optional">(לא חובה)</span></legend>
+        @for (n of [1, 2]; track n) {
+          <div class="referee" [class.group-invalid]="!!refereeError(n)">
+            <h3>ממליץ {{ n === 1 ? 'ראשון' : 'שני' }}</h3>
+            <div class="grid three">
+              <app-field label="שם מלא" [for]="'ref' + n + '_name'" [error]="error(n === 1 ? 'ref1_name' : 'ref2_name')">
+                <input [id]="'ref' + n + '_name'" type="text" [formControlName]="'ref' + n + '_name'" autocomplete="off">
+              </app-field>
+              <app-field label="טלפון" [for]="'ref' + n + '_phone'" [error]="error(n === 1 ? 'ref1_phone' : 'ref2_phone')">
+                <input [id]="'ref' + n + '_phone'" type="tel" dir="ltr" inputmode="tel" [formControlName]="'ref' + n + '_phone'" autocomplete="off">
+              </app-field>
+              <app-field label="מה הקשר" [for]="'ref' + n + '_relation'" [error]="error(n === 1 ? 'ref1_relation' : 'ref2_relation')">
+                <input [id]="'ref' + n + '_relation'" type="text" [formControlName]="'ref' + n + '_relation'" autocomplete="off">
+              </app-field>
+            </div>
+            @if (refereeError(n); as message) { <span class="error" role="alert">{{ message }}</span> }
+          </div>
+        }
+      </fieldset>
+
+      <fieldset class="consent">
+        <legend>הערה ואישור</legend>
+        <app-field label="הערה פנימית לצוות" for="staff_note" [optional]="true"
+                   hint="למשל מאיפה הגיעו הפרטים, כתובת, או מה עוד צריך לברר." [error]="error('staff_note')">
+          <textarea id="staff_note" formControlName="staff_note" rows="3"></textarea>
+        </app-field>
+        <label class="check">
+          <input type="checkbox" formControlName="consent">
+          <span>
+            וידאתי שהמועמד/ת יודע/ת ומסכים/ה להיכלל במאגר השידוכים.
+            בלי האישור הזה הכרטיס נשאר חלקי.
+          </span>
+        </label>
+      </fieldset>
+
+      @if (failure(); as message) { <p class="notice notice-error" role="alert">{{ message }}</p> }
+
+      <div class="submit-row">
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          {{ saving() ? 'שומר…' : 'שמירת הכרטיס' }}
+        </button>
+      </div>
+    </form>
+  }
+</main>

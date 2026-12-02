@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { SupabaseClient, createClient } from '@supabase/supabase-js';
 import { environment } from '../../environments/environment';
 import { DataService, UserFacingError } from './data.service';
-import { NewRegistration, Registration, Shadchan } from './models';
+import { NewRegistration, Registration, Shadchan, StaffCard } from './models';
 
 const PAGE = 1000;
 
@@ -87,5 +87,33 @@ export class SupabaseDataService extends DataService {
       .delete({ count: 'exact' })
       .eq('id', registration.id);
     if (error || count === 0) throw new UserFacingError('מחיקת הכרטיס נכשלה. נסו שוב.');
+  }
+
+  async saveStaffCard(card: StaffCard, photo: Blob | null, existing: Registration | null): Promise<void> {
+    const photos = this.client.storage.from('photos');
+    if (existing?.photo_path && (photo || !card.photo_path)) {
+      const { error } = await photos.remove([existing.photo_path]);
+      if (error) throw new UserFacingError('הסרת התמונה הקודמת נכשלה, והכרטיס לא נשמר. נסו שוב.');
+    }
+    if (photo && card.photo_path) {
+      const { error } = await photos.upload(card.photo_path, photo, { contentType: 'image/jpeg', upsert: false });
+      if (error) throw new UserFacingError('העלאת התמונה נכשלה, והכרטיס לא נשמר. נסו שוב, או שמרו בלי תמונה.');
+    }
+
+    if (existing) {
+      const { id, ...changes } = card;
+      const { error, count } = await this.client
+        .from('registrations')
+        .update(changes, { count: 'exact' })
+        .eq('id', id);
+      if (error || count === 0) throw new UserFacingError('שמירת הכרטיס נכשלה. בדקו את החיבור ונסו שוב.');
+      return;
+    }
+
+    const { data: session } = await this.client.auth.getSession();
+    const email = session.session?.user.email?.toLowerCase();
+    if (!email) throw new UserFacingError('ההתחברות פגה. היכנסו מחדש ונסו שוב.');
+    const { error } = await this.client.from('registrations').insert({ ...card, created_by: email });
+    if (error) throw new UserFacingError('שמירת הכרטיס נכשלה. בדקו את החיבור ונסו שוב.');
   }
 }
