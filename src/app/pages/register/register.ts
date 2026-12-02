@@ -52,6 +52,17 @@ const ageRange: ValidatorFn = group => {
     : null;
 };
 
+/** ממליץ הוא רשות, אבל מי שהתחיל למלא אותו צריך להשלים שם, טלפון וקשר. */
+const refereesComplete: ValidatorFn = group => {
+  const errors: ValidationErrors = {};
+  for (const n of [1, 2]) {
+    const filled = ['name', 'phone', 'relation']
+      .filter(part => String(group.value[`ref${n}_${part}`] ?? '').trim().length > 0).length;
+    if (filled > 0 && filled < 3) errors[`ref${n}Partial`] = true;
+  }
+  return Object.keys(errors).length ? errors : null;
+};
+
 const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
 
 @Component({
@@ -118,17 +129,17 @@ export class Register implements OnDestroy {
       phone: ['', [required, phone]],
       email: ['', [Validators.email, Validators.maxLength(254)]],
 
-      ref1_name: ['', [required, length(2, 80)]],
-      ref1_phone: ['', [required, phone]],
-      ref1_relation: ['', [required, length(2, 80)]],
-      ref2_name: ['', [required, length(2, 80)]],
-      ref2_phone: ['', [required, phone]],
-      ref2_relation: ['', [required, length(2, 80)]],
+      ref1_name: ['', [length(2, 80)]],
+      ref1_phone: ['', [phone]],
+      ref1_relation: ['', [length(2, 80)]],
+      ref2_name: ['', [length(2, 80)]],
+      ref2_phone: ['', [phone]],
+      ref2_relation: ['', [length(2, 80)]],
 
       consent: [false, [Validators.requiredTrue]],
       website: [''], // מלכודת לבוטים: שדה מוסתר שאדם לא ממלא
     },
-    { validators: [birthDate, ageRange] },
+    { validators: [birthDate, ageRange, refereesComplete] },
   );
 
   // אותות, כדי שהתבנית תתעדכן גם בלי Zone
@@ -193,6 +204,17 @@ export class Register implements OnDestroy {
 
   protected ageRangeError(): string | null {
     return this.form.errors?.['ageRange'] ? 'הגיל המינימלי גדול מהמקסימלי' : null;
+  }
+
+  protected refereeError(n: number): string | null {
+    if (!this.form.errors?.[`ref${n}Partial`]) return null;
+    const c = this.form.controls;
+    const parts = n === 1
+      ? [c.ref1_name, c.ref1_phone, c.ref1_relation]
+      : [c.ref2_name, c.ref2_phone, c.ref2_relation];
+    return this.submitted() || parts.every(p => p.touched)
+      ? 'כדי לצרף ממליץ צריך שם, טלפון וקשר. אפשר גם להשאיר את שלושתם ריקים.'
+      : null;
   }
 
   protected async onPhoto(event: Event): Promise<void> {

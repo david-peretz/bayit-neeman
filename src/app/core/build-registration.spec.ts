@@ -68,6 +68,18 @@ describe('buildRegistration', () => {
     expect(buildRegistration(value({ marital_status: 'widowed', children_count: null }), ID, false, 'v1').children_count).toBe(0);
   });
 
+  it('stores a referee only when name, phone and relation were all given', () => {
+    const none = buildRegistration(
+      value({ ref1_name: '', ref1_phone: '', ref1_relation: '', ref2_name: ' ', ref2_phone: '', ref2_relation: '' }),
+      ID, false, 'v1');
+    expect([none.ref1_name, none.ref1_phone, none.ref1_relation]).toEqual([null, null, null]);
+    expect([none.ref2_name, none.ref2_phone, none.ref2_relation]).toEqual([null, null, null]);
+
+    const partial = buildRegistration(value({ ref2_phone: '' }), ID, false, 'v1');
+    expect(partial.ref1_name).toBe('ראובן');
+    expect([partial.ref2_name, partial.ref2_phone, partial.ref2_relation]).toEqual([null, null, null]);
+  });
+
   it('derives the photo path from the id only when a photo was attached', () => {
     expect(buildRegistration(value(), ID, true, 'v1').photo_path).toBe(`${ID}.jpg`);
     expect(buildRegistration(value(), ID, false, 'v1').photo_path).toBeNull();

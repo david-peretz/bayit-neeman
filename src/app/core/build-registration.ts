@@ -38,6 +38,18 @@ export interface RegistrationFormValue {
 const text = (v: string) => v.trim().replace(/[ \t]+/g, ' ');
 const optional = (v: string) => text(v) || null;
 
+type RefereeColumns<N extends 1 | 2> = Record<`ref${N}_name` | `ref${N}_phone` | `ref${N}_relation`, string | null>;
+
+/** ממליץ הוא רשות: נשמר רק אם נמסרו שם, טלפון וקשר. אחרת שלושת השדות ריקים. */
+function referee<N extends 1 | 2>(n: N, name: string, phone: string, relation: string): RefereeColumns<N> {
+  const complete = text(name) && normalizePhone(phone) && text(relation);
+  return {
+    [`ref${n}_name`]: complete ? text(name) : null,
+    [`ref${n}_phone`]: complete ? normalizePhone(phone) : null,
+    [`ref${n}_relation`]: complete ? text(relation) : null,
+  } as RefereeColumns<N>;
+}
+
 /** הופך טופס תקין לשורה למסד: מנקה רווחים, מנרמל טלפונים ומאפס שדות שאינם רלוונטיים. */
 export function buildRegistration(
   v: RegistrationFormValue,
@@ -75,12 +87,8 @@ export function buildRegistration(
     phone: normalizePhone(v.phone),
     email: optional(v.email)?.toLowerCase() ?? null,
     photo_path: hasPhoto ? `${id}.jpg` : null,
-    ref1_name: text(v.ref1_name),
-    ref1_phone: normalizePhone(v.ref1_phone),
-    ref1_relation: text(v.ref1_relation),
-    ref2_name: text(v.ref2_name),
-    ref2_phone: normalizePhone(v.ref2_phone),
-    ref2_relation: text(v.ref2_relation),
+    ...referee(1, v.ref1_name, v.ref1_phone, v.ref1_relation),
+    ...referee(2, v.ref2_name, v.ref2_phone, v.ref2_relation),
     consent: true,
     consent_version: consentVersion,
   };

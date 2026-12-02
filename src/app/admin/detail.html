@@ -67,16 +67,24 @@
 
       <section>
         <h2>ממליצים</h2>
-        <dl>
-          <div>
-            <dt>{{ c.ref1_name }}<span class="relation">{{ c.ref1_relation }}</span></dt>
-            <dd><a [href]="'tel:' + c.ref1_phone" dir="ltr">{{ formatPhone(c.ref1_phone) }}</a></dd>
-          </div>
-          <div>
-            <dt>{{ c.ref2_name }}<span class="relation">{{ c.ref2_relation }}</span></dt>
-            <dd><a [href]="'tel:' + c.ref2_phone" dir="ltr">{{ formatPhone(c.ref2_phone) }}</a></dd>
-          </div>
-        </dl>
+        @if (c.ref1_name || c.ref2_name) {
+          <dl>
+            @if (c.ref1_name) {
+              <div>
+                <dt>{{ c.ref1_name }}<span class="relation">{{ c.ref1_relation }}</span></dt>
+                <dd><a [href]="'tel:' + c.ref1_phone" dir="ltr">{{ formatPhone(c.ref1_phone) }}</a></dd>
+              </div>
+            }
+            @if (c.ref2_name) {
+              <div>
+                <dt>{{ c.ref2_name }}<span class="relation">{{ c.ref2_relation }}</span></dt>
+                <dd><a [href]="'tel:' + c.ref2_phone" dir="ltr">{{ formatPhone(c.ref2_phone) }}</a></dd>
+              </div>
+            }
+          </dl>
+        } @else {
+          <p class="facts">לא נמסרו ממליצים.</p>
+        }
       </section>
 
       <section>

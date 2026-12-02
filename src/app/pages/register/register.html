@@ -195,13 +195,13 @@
 
     <!-- ממליצים -->
     <fieldset>
-      <legend>שני ממליצים</legend>
+      <legend>ממליצים <span class="optional legend-optional">(לא חובה)</span></legend>
       <p class="fieldset-note">
         אנשים שמכירים {{ byOther ? 'את המועמד/ת' : 'אתכם' }} היטב ואינם בני משפחה קרובים: רב, מורה, חבר, שכן.
-        בקשו את רשותם לפני שאתם מוסרים את הטלפון שלהם.
+        ממליצים עוזרים לצוות להכיר ולהציע נכון. בקשו את רשותם לפני שאתם מוסרים את הטלפון שלהם.
       </p>
       @for (n of [1, 2]; track n) {
-        <div class="referee">
+        <div class="referee" [class.group-invalid]="!!refereeError(n)">
           <h3>ממליץ {{ n === 1 ? 'ראשון' : 'שני' }}</h3>
           <div class="grid three">
             <app-field label="שם מלא" [for]="'ref' + n + '_name'" [error]="error(n === 1 ? 'ref1_name' : 'ref2_name')">
@@ -214,6 +214,7 @@
               <input [id]="'ref' + n + '_relation'" type="text" [formControlName]="'ref' + n + '_relation'" autocomplete="off">
             </app-field>
           </div>
+          @if (refereeError(n); as message) { <span class="error" role="alert">{{ message }}</span> }
         </div>
       }
     </fieldset>

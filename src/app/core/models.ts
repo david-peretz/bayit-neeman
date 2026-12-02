@@ -30,12 +30,13 @@ export interface NewRegistration {
   phone: string;
   email: string | null;
   photo_path: string | null;
-  ref1_name: string;
-  ref1_phone: string;
-  ref1_relation: string;
-  ref2_name: string;
-  ref2_phone: string;
-  ref2_relation: string;
+  /** ממליצים הם רשות. ממליץ שנמסר כולל תמיד שם, טלפון וקשר. */
+  ref1_name: string | null;
+  ref1_phone: string | null;
+  ref1_relation: string | null;
+  ref2_name: string | null;
+  ref2_phone: string | null;
+  ref2_relation: string | null;
   consent: true;
   consent_version: string;
 }
