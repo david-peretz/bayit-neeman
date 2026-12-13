@@ -47,6 +47,7 @@ export class List implements OnInit {
   async ngOnInit(): Promise<void> {
     this.shadchanName.set((await this.data.currentShadchan())?.full_name ?? '');
     await this.load();
+    void this.data.purgeDeletedPhotos();
   }
 
   protected async load(): Promise<void> {

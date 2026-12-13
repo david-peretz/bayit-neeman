@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { SupabaseClient, createClient } from '@supabase/supabase-js';
 import { environment } from '../../environments/environment';
 import { DataService, UserFacingError } from './data.service';
-import { NewRegistration, Registration, Shadchan, StaffCard } from './models';
+import { NewRegistration, OwnCard, Registration, Shadchan, StaffCard } from './models';
 
 const PAGE = 1000;
 
@@ -14,7 +14,7 @@ export class SupabaseDataService extends DataService {
     { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } },
   );
 
-  async submit(registration: NewRegistration, photo: Blob | null): Promise<void> {
+  async submit(registration: NewRegistration, photo: Blob | null, editTokenHash: string): Promise<void> {
     if (photo) {
       const { error } = await this.client.storage
         .from('photos')
@@ -22,8 +22,54 @@ export class SupabaseDataService extends DataService {
       if (error) throw new UserFacingError('העלאת התמונה נכשלה. נסו שוב, או שלחו את הטופס בלי תמונה.');
     }
     // בלי select: לאורח אין הרשאת קריאה, רק הוספה.
-    const { error } = await this.client.from('registrations').insert(registration);
+    const { error } = await this.client
+      .from('registrations')
+      .insert({ ...registration, edit_token_hash: editTokenHash });
     if (error) throw new UserFacingError('שליחת הטופס נכשלה. בדקו את החיבור לאינטרנט ונסו שוב.');
+  }
+
+  async myCard(id: string, token: string): Promise<OwnCard | null> {
+    const { data, error } = await this.client.rpc('my_card_get', { p_id: id, p_token: token });
+    if (error) throw new UserFacingError('טעינת הכרטיס נכשלה. בדקו את החיבור לאינטרנט ונסו שוב.');
+    return (data as OwnCard | null) ?? null;
+  }
+
+  async updateMyCard(token: string, card: NewRegistration, photo: Blob | null): Promise<void> {
+    if (photo && card.photo_path) {
+      const { error } = await this.client.storage
+        .from('photos')
+        .upload(card.photo_path, photo, { contentType: 'image/jpeg', upsert: false });
+      if (error) throw new UserFacingError('העלאת התמונה נכשלה, והשינויים לא נשמרו. נסו שוב.');
+    }
+    const { data, error } = await this.client.rpc('my_card_update', { p_id: card.id, p_token: token, p_card: card });
+    if (error) throw new UserFacingError('שמירת השינויים נכשלה. בדקו את הפרטים ואת החיבור ונסו שוב.');
+    if (data !== true) throw new UserFacingError('הקישור האישי כבר אינו תקף. פנו לצוות השידוכים לקבלת קישור חדש.');
+  }
+
+  async deleteMyCard(id: string, token: string): Promise<void> {
+    const { data, error } = await this.client.rpc('my_card_delete', { p_id: id, p_token: token });
+    if (error) throw new UserFacingError('מחיקת הכרטיס נכשלה. בדקו את החיבור לאינטרנט ונסו שוב.');
+    if (data !== true) throw new UserFacingError('הקישור האישי כבר אינו תקף. ייתכן שהכרטיס כבר נמחק.');
+  }
+
+  async setEditToken(id: string, editTokenHash: string): Promise<void> {
+    const { error, count } = await this.client
+      .from('registrations')
+      .update({ edit_token_hash: editTokenHash }, { count: 'exact' })
+      .eq('id', id);
+    if (error || count === 0) throw new UserFacingError('יצירת הקישור נכשלה. נסו שוב.');
+  }
+
+  async purgeDeletedPhotos(): Promise<void> {
+    try {
+      const { data } = await this.client.from('photo_purge_queue').select('path').limit(100);
+      const paths = (data ?? []).map(row => (row as { path: string }).path);
+      if (!paths.length) return;
+      const { error } = await this.client.storage.from('photos').remove(paths);
+      if (!error) await this.client.from('photo_purge_queue').delete().in('path', paths);
+    } catch {
+      // ניסיון נוסף בכניסה הבאה
+    }
   }
 
   async signIn(email: string, password: string): Promise<void> {

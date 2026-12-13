@@ -21,7 +21,7 @@ function value(over: Partial<RegistrationFormValue> = {}): RegistrationFormValue
 
 describe('buildRegistration', () => {
   it('trims text, collapses spaces and normalizes phones and email', () => {
-    const r = buildRegistration(value(), ID, false, 'v1');
+    const r = buildRegistration(value(), ID, null, 'v1');
     expect(r.first_name).toBe('דוד');
     expect(r.last_name).toBe('בן חיים');
     expect(r.city).toBe('רעננה');
@@ -36,7 +36,7 @@ describe('buildRegistration', () => {
   });
 
   it('stores empty optional fields as null and rounds numbers', () => {
-    const r = buildRegistration(value({ email: '' }), ID, false, 'v1');
+    const r = buildRegistration(value({ email: '' }), ID, null, 'v1');
     expect(r.education).toBeNull();
     expect(r.eda).toBeNull();
     expect(r.email).toBeNull();
@@ -47,7 +47,7 @@ describe('buildRegistration', () => {
 
   it('drops filler details when the candidate filled the form', () => {
     const r = buildRegistration(
-      value({ filler_name: 'אמא', filler_phone: '0500000000', candidate_knows: true }), ID, false, 'v1');
+      value({ filler_name: 'אמא', filler_phone: '0500000000', candidate_knows: true }), ID, null, 'v1');
     expect(r.filler_name).toBeNull();
     expect(r.filler_phone).toBeNull();
     expect(r.candidate_knows).toBe(false);
@@ -56,36 +56,36 @@ describe('buildRegistration', () => {
   it('keeps filler details when a parent filled the form', () => {
     const r = buildRegistration(
       value({ filled_by: 'parent', filler_name: ' רבקה ', filler_phone: '050-0000000', candidate_knows: true }),
-      ID, false, 'v1');
+      ID, null, 'v1');
     expect(r.filler_name).toBe('רבקה');
     expect(r.filler_phone).toBe('0500000000');
     expect(r.candidate_knows).toBe(true);
   });
 
   it('zeroes children for singles and keeps them otherwise', () => {
-    expect(buildRegistration(value(), ID, false, 'v1').children_count).toBe(0);
-    expect(buildRegistration(value({ marital_status: 'divorced' }), ID, false, 'v1').children_count).toBe(3);
-    expect(buildRegistration(value({ marital_status: 'widowed', children_count: null }), ID, false, 'v1').children_count).toBe(0);
+    expect(buildRegistration(value(), ID, null, 'v1').children_count).toBe(0);
+    expect(buildRegistration(value({ marital_status: 'divorced' }), ID, null, 'v1').children_count).toBe(3);
+    expect(buildRegistration(value({ marital_status: 'widowed', children_count: null }), ID, null, 'v1').children_count).toBe(0);
   });
 
   it('stores a referee only when name, phone and relation were all given', () => {
     const none = buildRegistration(
       value({ ref1_name: '', ref1_phone: '', ref1_relation: '', ref2_name: ' ', ref2_phone: '', ref2_relation: '' }),
-      ID, false, 'v1');
+      ID, null, 'v1');
     expect([none.ref1_name, none.ref1_phone, none.ref1_relation]).toEqual([null, null, null]);
     expect([none.ref2_name, none.ref2_phone, none.ref2_relation]).toEqual([null, null, null]);
 
-    const partial = buildRegistration(value({ ref2_phone: '' }), ID, false, 'v1');
+    const partial = buildRegistration(value({ ref2_phone: '' }), ID, null, 'v1');
     expect(partial.ref1_name).toBe('ראובן');
     expect([partial.ref2_name, partial.ref2_phone, partial.ref2_relation]).toEqual([null, null, null]);
   });
 
-  it('derives the photo path from the id only when a photo was attached', () => {
-    expect(buildRegistration(value(), ID, true, 'v1').photo_path).toBe(`${ID}.jpg`);
-    expect(buildRegistration(value(), ID, false, 'v1').photo_path).toBeNull();
+  it('keeps the photo path it is given', () => {
+    expect(buildRegistration(value(), ID, `${ID}.jpg`, 'v1').photo_path).toBe(`${ID}.jpg`);
+    expect(buildRegistration(value(), ID, null, 'v1').photo_path).toBeNull();
   });
 
   it('refuses a form with an impossible birth date', () => {
-    expect(() => buildRegistration(value({ birth_day: '31', birth_month: '2' }), ID, false, 'v1')).toThrow();
+    expect(() => buildRegistration(value({ birth_day: '31', birth_month: '2' }), ID, null, 'v1')).toThrow();
   });
 });

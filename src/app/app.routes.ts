@@ -9,6 +9,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/register/register').then(m => m.Register),
   },
   {
+    path: 'my-card',
+    title: 'הכרטיס שלי · בית נאמן',
+    data: { mode: 'edit' },
+    loadComponent: () => import('./pages/register/register').then(m => m.Register),
+  },
+  {
     path: 'thanks',
     title: 'הטופס התקבל · בית נאמן',
     loadComponent: () => import('./pages/thanks/thanks').then(m => m.Thanks),

@@ -125,3 +125,33 @@ legend + * { clear: both; }
 .notice { margin-top: .5rem; }
 
 .legend-optional { font: 400 1rem/1 var(--body); }
+
+.state { padding-block: 3rem; color: var(--muted); }
+
+.kept-photo {
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  height: 8.75rem;
+  padding: .5rem;
+  border-radius: var(--radius);
+  border: 1.5px dashed var(--line);
+  background: var(--mist);
+  color: var(--muted);
+  font-size: .85rem;
+  text-align: center;
+}
+
+.delete-own {
+  margin-top: 3rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: .9rem;
+  justify-items: start;
+
+  h2 { font-size: 1.45rem; }
+  p { color: var(--muted); max-width: 52ch; }
+  p strong { color: var(--danger); }
+}
+.confirm { display: flex; flex-wrap: wrap; gap: .6rem; }

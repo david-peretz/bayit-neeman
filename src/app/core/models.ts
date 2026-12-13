@@ -66,6 +66,9 @@ export interface Registration extends Omit<NewRegistration, CompletableFields | 
   consent_version: string | null;
 }
 
+/** הכרטיס כפי שבעל הקישור האישי רואה אותו: בלי השדות הפנימיים של הצוות. */
+export type OwnCard = Omit<Registration, 'staff_note' | 'created_by'>;
+
 /** כרטיס שהזין או ערך שדכן: כל עמודות הכרטיס חוץ מאלה שהמערכת קובעת. */
 export type StaffCard = Omit<Registration, 'created_at' | 'created_by'>;
 

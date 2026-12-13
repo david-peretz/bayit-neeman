@@ -140,6 +140,29 @@
         }
       </section>
 
+      <section class="personal-link">
+        <h2>קישור אישי לנרשם</h2>
+        @if (personalLink(); as link) {
+          <p>
+            שלחו את הקישור רק ל{{ c.gender === 'female' ? 'נרשמת עצמה' : c.gender === 'male' ? 'נרשם עצמו' : 'נרשם/ת' }}
+            (או להורה שמסר את הפרטים). הוא מוצג עכשיו בלבד, וקישור קודם כבר אינו עובד.
+          </p>
+          <input #linkBox type="text" readonly dir="ltr" [value]="link" aria-label="הקישור האישי" (focus)="linkBox.select()">
+          <button type="button" class="btn btn-primary btn-small" (click)="copyLink(linkBox)">
+            {{ linkCopied() ? 'הועתק' : 'העתקת הקישור' }}
+          </button>
+        } @else {
+          <p>
+            דרך הקישור {{ c.is_complete ? 'אפשר לעדכן את הכרטיס או למחוק אותו' : 'אפשר להשלים את הפרטים החסרים, לעדכן או למחוק' }},
+            בלי גישה לשום כרטיס אחר. יצירת קישור חדש מבטלת קישור קודם.
+          </p>
+          @if (linkError(); as message) { <p class="notice notice-error" role="alert">{{ message }}</p> }
+          <button type="button" class="btn btn-ghost btn-small" [disabled]="linkBusy()" (click)="createPersonalLink(c)">
+            {{ linkBusy() ? 'יוצר…' : 'יצירת קישור אישי' }}
+          </button>
+        }
+      </section>
+
       <section class="danger">
         <h2>הסרה מהמאגר</h2>
         @if (failure(); as message) { <p class="notice notice-error" role="alert">{{ message }}</p> }

@@ -1,16 +1,17 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators,
 } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { RegistrationFormValue, buildRegistration } from '../../core/build-registration';
+import { buildCardLink, hashToken, newToken, parseCardLink, replacementPhotoPath } from '../../core/card-link';
 import { DataService, UserFacingError } from '../../core/data.service';
 import { resizeToJpeg } from '../../core/image';
 import { EDA_LABELS, EDOT, MARITAL_STATUSES, RELIGIOUS_LEVELS, RELIGIOUS_LEVEL_LABELS, maritalLabel } from '../../core/labels';
 import { birthDateFromParts, isAdult, isValidPhone } from '../../core/logic';
-import { Eda, FilledBy, Gender, MaritalStatus, ReligiousLevel } from '../../core/models';
+import { Eda, FilledBy, Gender, MaritalStatus, OwnCard, ReligiousLevel } from '../../core/models';
 import { Field } from '../../shared/field';
 import { Logo } from '../../shared/logo';
 
@@ -72,10 +73,16 @@ const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 
   templateUrl: './register.html',
   styleUrl: './register.scss',
 })
-export class Register implements OnDestroy {
+/**
+ * טופס ההרשמה הציבורי. באותו רכיב גם "הכרטיס שלי" (נתיב /my-card): נרשם שמחזיק בקישור האישי
+ * רואה את הטופס ממולא, יכול לעדכן אותו ויכול למחוק את הכרטיס.
+ */
+export class Register implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly data = inject(DataService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
 
   protected readonly levels = RELIGIOUS_LEVELS;
@@ -90,6 +97,17 @@ export class Register implements OnDestroy {
     const latest = new Date().getFullYear() - 18;
     return Array.from({ length: 73 }, (_, i) => latest - i);
   })();
+
+  /** true במסך "הכרטיס שלי": עריכת כרטיס קיים דרך הקישור האישי. */
+  protected readonly editing = this.route.snapshot.data['mode'] === 'edit';
+  protected readonly loading = signal(this.editing);
+  protected readonly linkInvalid = signal(false);
+  protected readonly loadFailed = signal<string | null>(null);
+  /** נתיב התמונה ששמורה כבר במאגר ועדיין לא הוסרה או הוחלפה. */
+  protected readonly keptPhotoPath = signal<string | null>(null);
+  protected readonly confirmingDelete = signal(false);
+  protected readonly deleting = signal(false);
+  private own: { card: OwnCard; token: string } | null = null;
 
   protected readonly submitted = signal(false);
   protected readonly sending = signal(false);
@@ -158,6 +176,60 @@ export class Register implements OnDestroy {
         control.updateValueAndValidity();
       }
     });
+  }
+
+  ngOnInit(): void {
+    if (!this.editing) return;
+    // הסוד נמצא אחרי ה-#. מאזינים לשינויים, כי הדבקת קישור אחר באותו דף אינה טוענת את הרכיב מחדש.
+    this.route.fragment
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(fragment => void this.loadOwnCard(fragment));
+  }
+
+  private async loadOwnCard(fragment: string | null): Promise<void> {
+    this.loading.set(true);
+    this.linkInvalid.set(false);
+    this.loadFailed.set(null);
+    this.failure.set(null);
+    this.submitted.set(false);
+    this.confirmingDelete.set(false);
+    this.own = null;
+    this.removePhoto();
+    const link = parseCardLink(fragment);
+    if (!link) {
+      this.linkInvalid.set(true);
+      this.loading.set(false);
+      return;
+    }
+    try {
+      const card = await this.data.myCard(link.id, link.token);
+      if (!card) {
+        this.linkInvalid.set(true);
+        return;
+      }
+      this.own = { card, token: link.token };
+      this.keptPhotoPath.set(card.photo_path);
+      const [y, m, d] = card.birth_date ? card.birth_date.split('-').map(Number) : [0, 0, 0];
+      this.form.patchValue({
+        filled_by: card.filled_by, filler_name: card.filler_name ?? '', filler_phone: card.filler_phone ?? '',
+        candidate_knows: card.candidate_knows,
+        first_name: card.first_name, last_name: card.last_name, gender: card.gender ?? '',
+        birth_day: d ? String(d) : '', birth_month: m ? String(m) : '', birth_year: y ? String(y) : '',
+        city: card.city ?? '', marital_status: card.marital_status ?? 'single', children_count: card.children_count,
+        religious_level: card.religious_level ?? '', eda: card.eda ?? '', height_cm: card.height_cm,
+        occupation: card.occupation ?? '', education: card.education ?? '',
+        about: card.about ?? '', looking_for: card.looking_for ?? '',
+        pref_age_min: card.pref_age_min, pref_age_max: card.pref_age_max,
+        phone: card.phone, email: card.email ?? '',
+        ref1_name: card.ref1_name ?? '', ref1_phone: card.ref1_phone ?? '', ref1_relation: card.ref1_relation ?? '',
+        ref2_name: card.ref2_name ?? '', ref2_phone: card.ref2_phone ?? '', ref2_relation: card.ref2_relation ?? '',
+        consent: card.consent === true,
+      });
+    } catch (err) {
+      this.loadFailed.set(err instanceof UserFacingError ? err.message : 'טעינת הכרטיס נכשלה. רעננו את הדף ונסו שוב.');
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   ngOnDestroy(): void {
@@ -250,6 +322,11 @@ export class Register implements OnDestroy {
     this.photoError.set(null);
   }
 
+  /** מסיר את התמונה ששמורה במאגר. ההסרה מתבצעת רק בשמירת השינויים. */
+  protected dropKeptPhoto(): void {
+    this.keptPhotoPath.set(null);
+  }
+
   protected async submit(): Promise<void> {
     if (this.sending()) return;
     this.submitted.set(true);
@@ -271,20 +348,50 @@ export class Register implements OnDestroy {
 
     this.sending.set(true);
     try {
+      if (this.own) {
+        await this.saveOwnCard(value as RegistrationFormValue, this.own);
+        return;
+      }
+      const id = crypto.randomUUID();
+      const token = newToken();
       const registration = buildRegistration(
         value as RegistrationFormValue,
-        crypto.randomUUID(),
-        this.photo !== null,
+        id,
+        this.photo ? `${id}.jpg` : null,
         environment.consentVersion,
       );
-      await this.data.submit(registration, this.photo);
-      await this.router.navigate(['/thanks']);
+      await this.data.submit(registration, this.photo, await hashToken(token));
+      await this.router.navigate(['/thanks'], {
+        state: { kind: 'created', link: buildCardLink(location.origin, id, token) },
+      });
     } catch (err) {
       this.failure.set(
         err instanceof UserFacingError ? err.message : 'שליחת הטופס נכשלה. נסו שוב בעוד רגע.',
       );
     } finally {
       this.sending.set(false);
+    }
+  }
+
+  private async saveOwnCard(value: RegistrationFormValue, own: { card: OwnCard; token: string }): Promise<void> {
+    const id = own.card.id;
+    // תמונה חדשה מקבלת תמיד שם חדש; אחרת נשארת התמונה השמורה (או אין תמונה אם הוסרה)
+    const photoPath = this.photo ? replacementPhotoPath(id) : this.keptPhotoPath();
+    const registration = buildRegistration(value, id, photoPath, environment.consentVersion);
+    await this.data.updateMyCard(own.token, registration, this.photo);
+    await this.router.navigate(['/thanks'], { state: { kind: 'updated' } });
+  }
+
+  protected async deleteOwnCard(): Promise<void> {
+    if (!this.own || this.deleting()) return;
+    this.deleting.set(true);
+    this.failure.set(null);
+    try {
+      await this.data.deleteMyCard(this.own.card.id, this.own.token);
+      await this.router.navigate(['/thanks'], { state: { kind: 'deleted' } });
+    } catch (err) {
+      this.failure.set(err instanceof UserFacingError ? err.message : 'מחיקת הכרטיס נכשלה. נסו שוב.');
+      this.deleting.set(false);
     }
   }
 

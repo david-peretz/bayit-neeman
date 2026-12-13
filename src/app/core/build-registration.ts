@@ -54,7 +54,7 @@ function referee<N extends 1 | 2>(n: N, name: string, phone: string, relation: s
 export function buildRegistration(
   v: RegistrationFormValue,
   id: string,
-  hasPhoto: boolean,
+  photoPath: string | null,
   consentVersion: string,
 ): NewRegistration {
   const birth = birthDateFromParts(Number(v.birth_year), Number(v.birth_month), Number(v.birth_day));
@@ -86,7 +86,7 @@ export function buildRegistration(
     pref_age_max: v.pref_age_max == null ? null : Math.round(v.pref_age_max),
     phone: normalizePhone(v.phone),
     email: optional(v.email)?.toLowerCase() ?? null,
-    photo_path: hasPhoto ? `${id}.jpg` : null,
+    photo_path: photoPath,
     ...referee(1, v.ref1_name, v.ref1_phone, v.ref1_relation),
     ...referee(2, v.ref2_name, v.ref2_phone, v.ref2_relation),
     consent: true,

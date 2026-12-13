@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { buildCardLink, hashToken, newToken } from '../core/card-link';
 import { DataService, UserFacingError } from '../core/data.service';
 import { EDA_LABELS, FILLED_BY_LABELS, RELIGIOUS_LEVEL_LABELS, maritalLabel } from '../core/labels';
 import { ageOn, formatDate, formatPhone } from '../core/logic';
@@ -36,6 +37,10 @@ export class Detail implements OnInit {
   protected readonly photo = signal<string | null>(null);
   protected readonly confirmingDelete = signal(false);
   protected readonly deleting = signal(false);
+  protected readonly personalLink = signal<string | null>(null);
+  protected readonly linkBusy = signal(false);
+  protected readonly linkError = signal<string | null>(null);
+  protected readonly linkCopied = signal(false);
 
   async ngOnInit(): Promise<void> {
     try {
@@ -60,6 +65,33 @@ export class Detail implements OnInit {
       this.failure.set(err instanceof UserFacingError ? err.message : 'מחיקת הכרטיס נכשלה.');
       this.deleting.set(false);
     }
+  }
+
+  /** יוצר קישור אישי חדש לנרשם. קישור קודם מפסיק לעבוד, כי במסד נשמר רק גיבוב אחד. */
+  protected async createPersonalLink(card: Registration): Promise<void> {
+    if (this.linkBusy()) return;
+    this.linkBusy.set(true);
+    this.linkError.set(null);
+    try {
+      const token = newToken();
+      await this.data.setEditToken(card.id, await hashToken(token));
+      this.personalLink.set(buildCardLink(location.origin, card.id, token));
+    } catch (err) {
+      this.linkError.set(err instanceof UserFacingError ? err.message : 'יצירת הקישור נכשלה. נסו שוב.');
+    } finally {
+      this.linkBusy.set(false);
+    }
+  }
+
+  protected async copyLink(box: HTMLInputElement): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(box.value);
+    } catch {
+      box.select();
+      document.execCommand('copy');
+    }
+    this.linkCopied.set(true);
+    setTimeout(() => this.linkCopied.set(false), 2500);
   }
 
   protected async signOut(): Promise<void> {

@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { DataService, UserFacingError } from './data.service';
-import { NewRegistration, Registration, Shadchan, StaffCard } from './models';
+import { hashToken } from './card-link';
+import { NewRegistration, OwnCard, Registration, Shadchan, StaffCard } from './models';
 
 const wait = (ms = 250) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -26,6 +27,8 @@ function sample(n: number, over: Partial<Registration>): Registration {
 export class DemoDataService extends DataService {
   private signedIn = false;
   private readonly photos = new Map<string, string>();
+  /** מזהה כרטיס -> גיבוב הסוד של הקישור האישי */
+  private readonly tokens = new Map<string, string>();
   private rows: Registration[] = [
     sample(1, { first_name: 'אלחנן', last_name: 'דוגמה', gender: 'male', birth_date: '2000-03-14',
       city: 'רעננה', religious_level: 'torani', eda: 'mixed', height_cm: 178,
@@ -58,8 +61,9 @@ export class DemoDataService extends DataService {
       education: 'מדרשה, לימודי עיצוב' }),
   ];
 
-  async submit(registration: NewRegistration, photo: Blob | null): Promise<void> {
+  async submit(registration: NewRegistration, photo: Blob | null, editTokenHash: string): Promise<void> {
     await wait(500);
+    this.tokens.set(registration.id, editTokenHash);
     if (photo && registration.photo_path) {
       this.photos.set(registration.photo_path, URL.createObjectURL(photo));
     }
@@ -68,6 +72,39 @@ export class DemoDataService extends DataService {
       ...this.rows,
     ];
   }
+
+  private async owns(id: string, token: string): Promise<boolean> {
+    return this.tokens.get(id) === (await hashToken(token));
+  }
+
+  async myCard(id: string, token: string): Promise<OwnCard | null> {
+    await wait();
+    const row = this.rows.find(r => r.id === id);
+    if (!row || !(await this.owns(id, token))) return null;
+    const { staff_note: _n, created_by: _c, ...own } = row;
+    return own;
+  }
+
+  async updateMyCard(token: string, card: NewRegistration, photo: Blob | null): Promise<void> {
+    await wait(400);
+    if (!(await this.owns(card.id, token))) throw new UserFacingError('הקישור האישי כבר אינו תקף. פנו לצוות השידוכים לקבלת קישור חדש.');
+    if (photo && card.photo_path) this.photos.set(card.photo_path, URL.createObjectURL(photo));
+    this.rows = this.rows.map(r => (r.id === card.id ? { ...r, ...card, is_complete: true } : r));
+  }
+
+  async deleteMyCard(id: string, token: string): Promise<void> {
+    await wait(400);
+    if (!(await this.owns(id, token))) throw new UserFacingError('הקישור האישי כבר אינו תקף. ייתכן שהכרטיס כבר נמחק.');
+    this.rows = this.rows.filter(r => r.id !== id);
+    this.tokens.delete(id);
+  }
+
+  async setEditToken(id: string, editTokenHash: string): Promise<void> {
+    await wait();
+    this.tokens.set(id, editTokenHash);
+  }
+
+  async purgeDeletedPhotos(): Promise<void> {}
 
   async signIn(email: string, password: string): Promise<void> {
     await wait();

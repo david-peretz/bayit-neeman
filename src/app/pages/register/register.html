@@ -4,10 +4,30 @@
 </header>
 
 <main class="wrap page">
+  @if (loading()) {
+    <p class="state">טוען את הכרטיס…</p>
+  } @else if (loadFailed(); as message) {
+    <div class="intro">
+      <h1>הכרטיס לא נטען</h1>
+      <p class="notice notice-error" role="alert">{{ message }}</p>
+    </div>
+  } @else if (linkInvalid()) {
+    <div class="intro">
+      <h1>הקישור אינו תקף</h1>
+      <p>
+        ייתכן שהקישור הועתק חלקית, שהוחלף בקישור חדש, או שהכרטיס כבר נמחק.
+        לקבלת קישור חדש פנו לצוות השידוכים של הקהילה.
+      </p>
+    </div>
+  } @else {
   <div class="intro">
-    <h1>טופס הרשמה למאגר</h1>
+    <h1>{{ editing ? 'הכרטיס שלי' : 'טופס הרשמה למאגר' }}</h1>
     <p>
-      הפרטים גלויים לצוות השידוכים של הקהילה בלבד. שדות שלא מסומנים "לא חובה" נדרשים.
+      @if (editing) {
+        כאן אפשר לעדכן את הפרטים או למחוק את הכרטיס מהמאגר. השינויים נשמרים רק בלחיצה על "שמירת השינויים".
+      } @else {
+        הפרטים גלויים לצוות השידוכים של הקהילה בלבד. שדות שלא מסומנים "לא חובה" נדרשים.
+      }
     </p>
   </div>
 
@@ -182,6 +202,15 @@
               </label>
               <button type="button" class="btn btn-ghost btn-small" (click)="removePhoto()">הסרת התמונה</button>
             </div>
+          } @else if (keptPhotoPath()) {
+            <div class="kept-photo">יש תמונה שמורה במאגר</div>
+            <div class="photo-actions">
+              <label class="btn btn-ghost btn-small" [class.busy]="photoBusy()">
+                {{ photoBusy() ? 'מעבד את התמונה…' : 'החלפת תמונה' }}
+                <input type="file" accept="image/*" class="visually-hidden" [disabled]="photoBusy()" (change)="onPhoto($event)">
+              </label>
+              <button type="button" class="btn btn-ghost btn-small" (click)="dropKeptPhoto()">הסרת התמונה</button>
+            </div>
           } @else {
             <label class="btn btn-ghost" [class.busy]="photoBusy()">
               {{ photoBusy() ? 'מעבד את התמונה…' : 'בחירת תמונה' }}
@@ -227,7 +256,7 @@
         <span>
           הפרטים שמסרתי נכונים. אני מסכים/ה שהם יישמרו במאגר השידוכים של הקהילה ויהיו גלויים
           לצוות השידוכים בלבד, לצורך הצעת שידוכים. ידוע לי שפרטים מהכרטיס יימסרו לצד השני רק
-          כחלק מהצעה ובאישורי, ושאפשר לבקש להסיר את הכרטיס מהמאגר בכל עת.
+          כחלק מהצעה ובאישורי, ושאפשר לעדכן או למחוק את הכרטיס בכל עת דרך הקישור האישי, או בפנייה לצוות.
         </span>
       </label>
       @if (error('consent'); as message) { <span class="error" role="alert">{{ message }}</span> }
@@ -243,9 +272,28 @@
     }
 
     <div class="submit-row">
-      <button type="submit" class="btn btn-primary" [disabled]="sending()">
-        {{ sending() ? 'שולח…' : 'שליחת הטופס' }}
+      <button type="submit" class="btn btn-primary" [disabled]="sending() || deleting()">
+        @if (editing) { {{ sending() ? 'שומר…' : 'שמירת השינויים' }} } @else { {{ sending() ? 'שולח…' : 'שליחת הטופס' }} }
       </button>
     </div>
   </form>
+
+  @if (editing) {
+    <section class="delete-own">
+      <h2>מחיקת הכרטיס</h2>
+      @if (!confirmingDelete()) {
+        <p>הכרטיס והתמונה יוסרו מהמאגר, וצוות השידוכים לא יראה אותם יותר.</p>
+        <button type="button" class="btn btn-ghost btn-small" (click)="confirmingDelete.set(true)">מחיקת הכרטיס שלי</button>
+      } @else {
+        <p role="alert"><strong>למחוק את הכרטיס מהמאגר?</strong> אי אפשר לשחזר אחרי המחיקה.</p>
+        <div class="confirm">
+          <button type="button" class="btn btn-danger btn-small" [disabled]="deleting()" (click)="deleteOwnCard()">
+            {{ deleting() ? 'מוחק…' : 'כן, למחוק לצמיתות' }}
+          </button>
+          <button type="button" class="btn btn-ghost btn-small" [disabled]="deleting()" (click)="confirmingDelete.set(false)">ביטול</button>
+        </div>
+      }
+    </section>
+  }
+  }
 </main>
