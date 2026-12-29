@@ -1,4 +1,5 @@
 import { NewRegistration, OwnCard, Registration, Shadchan, StaffCard } from './models';
+import { Answer, Proposal, ProposalPatch, ProposalView, Side } from './proposals';
 
 /** כל הגישה לנתונים עוברת דרך הממשק הזה. יש מימוש אמיתי (Supabase) ומימוש הדגמה. */
 export abstract class DataService {
@@ -37,6 +38,21 @@ export abstract class DataService {
   abstract purgeDeletedPhotos(): Promise<void>;
 
   abstract saveStaffCard(card: StaffCard, photo: Blob | null, existing: Registration | null): Promise<void>;
+
+  // הצעות שידוך (שדכנים)
+  abstract listProposals(): Promise<Proposal[]>;
+  abstract getProposal(id: string): Promise<Proposal | null>;
+  /** יוצר הצעה ומחזיר את המזהה שלה. זורק אם הזוג כבר הוצע. */
+  abstract createProposal(manId: string, womanId: string): Promise<string>;
+  abstract updateProposal(id: string, patch: ProposalPatch): Promise<void>;
+  /** יוצר קישור חשיפה חדש לצד בהצעה. קישור קודם של אותו צד מפסיק לעבוד. */
+  abstract setProposalToken(id: string, side: Side, tokenHash: string): Promise<void>;
+  abstract deleteProposal(id: string): Promise<void>;
+
+  // קישור החשיפה (הצדדים עצמם, בלי התחברות)
+  /** מה שצד בהצעה רואה, או null אם הקישור אינו תקף. */
+  abstract viewProposal(id: string, token: string): Promise<ProposalView | null>;
+  abstract answerProposal(id: string, token: string, answer: Answer): Promise<ProposalView | null>;
 }
 
 /** שגיאה עם הודעה בעברית שמותר להציג למשתמש. */

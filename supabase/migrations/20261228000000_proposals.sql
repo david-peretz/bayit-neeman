@@ -1,0 +1,11 @@
+-- העתק מקוצר של המיגרציות proposals ו-proposals_allow_client_id שהוחלו על הפרויקט ב-Supabase
+-- (הנוסח המלא בהיסטוריית המיגרציות שם).
+-- שלב 2: הצעות שידוך.
+--   public.proposals: הצעה בין גבר (man_id) לאישה (woman_id). זוג מופיע פעם אחת לכל היותר.
+--     status: open / met / closed. man_answer, woman_answer: yes / no / null.
+--     man_token_hash, woman_token_hash: גיבוב SHA-256 של הסוד בקישור החשיפה של כל צד.
+--   הצעה נוצרת רק בין כרטיסים שלמים, ורק על ידי שדכן (RLS + טריגר).
+--   מחיקת כרטיס מוחקת את ההצעות שלו.
+--   public.proposal_view(id, token): מה שצד רואה דרך קישור החשיפה. הצד השני מוצג בלי שם משפחה,
+--     טלפון ותמונה. שם המשפחה והטלפון נחשפים רק כששני הצדדים ענו "כן".
+--   public.proposal_answer(id, token, 'yes'|'no'): תשובה חד-פעמית של צד, כל עוד ההצעה פתוחה.

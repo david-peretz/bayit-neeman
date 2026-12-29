@@ -3,6 +3,7 @@ import { SupabaseClient, createClient } from '@supabase/supabase-js';
 import { environment } from '../../environments/environment';
 import { DataService, UserFacingError } from './data.service';
 import { NewRegistration, OwnCard, Registration, Shadchan, StaffCard } from './models';
+import { Answer, Proposal, ProposalPatch, ProposalView, Side } from './proposals';
 
 const PAGE = 1000;
 
@@ -161,5 +162,76 @@ export class SupabaseDataService extends DataService {
     if (!email) throw new UserFacingError('ההתחברות פגה. היכנסו מחדש ונסו שוב.');
     const { error } = await this.client.from('registrations').insert({ ...card, created_by: email });
     if (error) throw new UserFacingError('שמירת הכרטיס נכשלה. בדקו את החיבור ונסו שוב.');
+  }
+
+  async listProposals(): Promise<Proposal[]> {
+    const { data, error } = await this.client
+      .from('proposals')
+      .select('*')
+      .order('updated_at', { ascending: false })
+      .limit(2000);
+    if (error) throw new UserFacingError('טעינת ההצעות נכשלה. רעננו את הדף ונסו שוב.');
+    return data as Proposal[];
+  }
+
+  async getProposal(id: string): Promise<Proposal | null> {
+    const { data, error } = await this.client.from('proposals').select('*').eq('id', id).maybeSingle();
+    if (error) throw new UserFacingError('טעינת ההצעה נכשלה. רעננו את הדף ונסו שוב.');
+    return (data as Proposal) ?? null;
+  }
+
+  async createProposal(manId: string, womanId: string): Promise<string> {
+    const { data: session } = await this.client.auth.getSession();
+    const email = session.session?.user.email?.toLowerCase();
+    if (!email) throw new UserFacingError('ההתחברות פגה. היכנסו מחדש ונסו שוב.');
+    const id = crypto.randomUUID();
+    const { error } = await this.client
+      .from('proposals')
+      .insert({ id, man_id: manId, woman_id: womanId, created_by: email });
+    if (error) {
+      throw new UserFacingError(
+        error.code === '23505'
+          ? 'הזוג הזה כבר הוצע בעבר. ההצעה הקיימת מופיעה בכרטיס.'
+          : 'יצירת ההצעה נכשלה. ודאו ששני הכרטיסים שלמים ונסו שוב.',
+      );
+    }
+    return id;
+  }
+
+  async updateProposal(id: string, patch: ProposalPatch): Promise<void> {
+    const now = new Date().toISOString();
+    const changes: Record<string, unknown> = { ...patch, updated_at: now };
+    if ('man_answer' in patch) changes['man_answered_at'] = patch.man_answer ? now : null;
+    if ('woman_answer' in patch) changes['woman_answered_at'] = patch.woman_answer ? now : null;
+    const { error, count } = await this.client
+      .from('proposals')
+      .update(changes, { count: 'exact' })
+      .eq('id', id);
+    if (error || count === 0) throw new UserFacingError('שמירת השינוי נכשלה. נסו שוב.');
+  }
+
+  async setProposalToken(id: string, side: Side, tokenHash: string): Promise<void> {
+    const { error, count } = await this.client
+      .from('proposals')
+      .update({ [`${side}_token_hash`]: tokenHash }, { count: 'exact' })
+      .eq('id', id);
+    if (error || count === 0) throw new UserFacingError('יצירת הקישור נכשלה. נסו שוב.');
+  }
+
+  async deleteProposal(id: string): Promise<void> {
+    const { error, count } = await this.client.from('proposals').delete({ count: 'exact' }).eq('id', id);
+    if (error || count === 0) throw new UserFacingError('מחיקת ההצעה נכשלה. נסו שוב.');
+  }
+
+  async viewProposal(id: string, token: string): Promise<ProposalView | null> {
+    const { data, error } = await this.client.rpc('proposal_view', { p_id: id, p_token: token });
+    if (error) throw new UserFacingError('טעינת ההצעה נכשלה. בדקו את החיבור לאינטרנט ונסו שוב.');
+    return (data as ProposalView | null) ?? null;
+  }
+
+  async answerProposal(id: string, token: string, answer: Answer): Promise<ProposalView | null> {
+    const { data, error } = await this.client.rpc('proposal_answer', { p_id: id, p_token: token, p_answer: answer });
+    if (error) throw new UserFacingError('שמירת התשובה נכשלה. בדקו את החיבור לאינטרנט ונסו שוב.');
+    return (data as ProposalView | null) ?? null;
   }
 }

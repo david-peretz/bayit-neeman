@@ -1,0 +1,130 @@
+<header class="bar">
+  <div class="wrap bar-inner">
+    <app-logo />
+    <div class="who"><button type="button" class="link-btn" (click)="signOut()">יציאה</button></div>
+  </div>
+</header>
+
+<main class="wrap page">
+  <a routerLink="/admin/proposals" class="back">חזרה לכל ההצעות</a>
+
+  @if (loading()) {
+    <p class="state">טוען את ההצעה…</p>
+  } @else if (proposal(); as p) {
+    <div class="head">
+      <h1>הצעת שידוך</h1>
+      <span class="badge" [attr.data-state]="state()">{{ stateLabels[state()] }}</span>
+    </div>
+    <p class="meta">נוצרה ב-{{ formatDate(p.created_at) }} על ידי <span dir="ltr">{{ p.created_by }}</span></p>
+
+    @if (failure(); as message) { <p class="notice notice-error" role="alert">{{ message }}</p> }
+
+    @if (state() === 'mutual') {
+      <p class="notice notice-info">
+        שני הצדדים הסכימו. מי שענה דרך קישור החשיפה כבר רואה שם את השם המלא והטלפון של הצד השני.
+        תמונות מעבירים ידנית.
+      </p>
+    }
+
+    <div class="sides">
+      @for (view of sides(); track view.side) {
+        <section class="side">
+          <h2>{{ view.title }}</h2>
+          @if (view.card; as c) {
+            <a [routerLink]="['/admin', c.id]" class="name">{{ c.first_name }} {{ c.last_name }}</a>
+            <p class="facts">
+              @if (age(c) !== null) { {{ c.gender === 'female' ? 'בת' : 'בן' }} {{ age(c) }}, }
+              {{ c.city }}@if (c.religious_level) {, {{ levelLabels[c.religious_level] }}}
+            </p>
+            <a class="phone" [href]="'tel:' + c.phone" dir="ltr">{{ formatPhone(c.phone) }}</a>
+
+            <div class="answer">
+              <span class="answer-label" [attr.data-answer]="view.answer ?? 'none'">
+                {{ answerLabel(view.answer, c.gender ?? 'male') }}
+              </span>
+              @if (view.answeredAt) { <span class="when">{{ formatDate(view.answeredAt) }}</span> }
+            </div>
+            <div class="answer-actions" role="group" [attr.aria-label]="'רישום תשובה עבור ' + c.first_name">
+              @if (view.answer !== 'yes') {
+                <button type="button" class="btn btn-ghost btn-small" [disabled]="busy()" (click)="setAnswer(view.side, 'yes')">
+                  {{ c.gender === 'female' ? 'מעוניינת' : 'מעוניין' }}
+                </button>
+              }
+              @if (view.answer !== 'no') {
+                <button type="button" class="btn btn-ghost btn-small" [disabled]="busy()" (click)="setAnswer(view.side, 'no')">לא מתאים</button>
+              }
+              @if (view.answer) {
+                <button type="button" class="link-btn" [disabled]="busy()" (click)="setAnswer(view.side, null)">איפוס התשובה</button>
+              }
+            </div>
+
+            <div class="link">
+              <h3>קישור חשיפה</h3>
+              @if (links()[view.side]; as link) {
+                <p class="hint">
+                  שלחו רק ל{{ c.first_name }}. הקישור מוצג עכשיו בלבד, וקישור קודם כבר אינו עובד.
+                </p>
+                <app-link-box [link]="link" label="קישור החשיפה" [whatsapp]="whatsapp(view, link)"
+                              [whatsappLabel]="'שליחה ל' + c.first_name + ' בוואטסאפ'" />
+              } @else {
+                <p class="hint">
+                  {{ view.hasLink ? 'כבר נוצר קישור לצד הזה. יצירת קישור חדש תבטל אותו.' : 'הקישור מציג את הצד השני בלי שם משפחה, טלפון ותמונה, עם כפתורי תשובה.' }}
+                </p>
+                <button type="button" class="btn btn-ghost btn-small" [disabled]="busy()" (click)="createLink(view.side)">
+                  {{ view.hasLink ? 'יצירת קישור חדש' : 'יצירת קישור חשיפה' }}
+                </button>
+              }
+            </div>
+          } @else {
+            <p class="facts">הכרטיס נמחק.</p>
+          }
+        </section>
+      }
+    </div>
+
+    <section class="block">
+      <h2>סטטוס</h2>
+      <div class="status-actions">
+        @if (p.status === 'open') {
+          <button type="button" class="btn btn-ghost btn-small" [disabled]="busy()" (click)="setStatus('met')">סימון: נפגשו</button>
+          <button type="button" class="btn btn-ghost btn-small" [disabled]="busy()" (click)="setStatus('closed')">סגירת ההצעה</button>
+        } @else if (p.status === 'met') {
+          <button type="button" class="btn btn-ghost btn-small" [disabled]="busy()" (click)="setStatus('closed')">סגירת ההצעה</button>
+          <button type="button" class="link-btn" [disabled]="busy()" (click)="setStatus('open')">ביטול "נפגשו"</button>
+        } @else {
+          <button type="button" class="btn btn-ghost btn-small" [disabled]="busy()" (click)="setStatus('open')">פתיחה מחדש</button>
+        }
+      </div>
+      @if (p.status === 'closed') {
+        <p class="hint">הצעה סגורה מוצגת לשני הצדדים כלא פעילה, בלי פרטים.</p>
+      }
+    </section>
+
+    <section class="block">
+      <h2><label for="note">הערות</label></h2>
+      <textarea #note id="note" rows="4" maxlength="1000" [value]="p.note ?? ''"></textarea>
+      <div class="status-actions">
+        <button type="button" class="btn btn-ghost btn-small" [disabled]="busy()" (click)="saveNote(note.value)">שמירת ההערות</button>
+        @if (noteSaved()) { <span class="saved" role="status">נשמר</span> }
+      </div>
+    </section>
+
+    <section class="block danger">
+      <h2>מחיקת ההצעה</h2>
+      @if (!confirmingDelete()) {
+        <p class="hint">מוחק את ההצעה ואת ההיסטוריה שלה. אחרי המחיקה אפשר יהיה להציע את הזוג מחדש.</p>
+        <button type="button" class="btn btn-ghost btn-small" (click)="confirmingDelete.set(true)">מחיקת ההצעה</button>
+      } @else {
+        <p role="alert"><strong>למחוק את ההצעה?</strong> אי אפשר לשחזר אחרי המחיקה.</p>
+        <div class="status-actions">
+          <button type="button" class="btn btn-danger btn-small" [disabled]="busy()" (click)="remove()">כן, למחוק</button>
+          <button type="button" class="btn btn-ghost btn-small" [disabled]="busy()" (click)="confirmingDelete.set(false)">ביטול</button>
+        </div>
+      }
+    </section>
+  } @else if (failure(); as message) {
+    <p class="notice notice-error state" role="alert">{{ message }}</p>
+  } @else {
+    <p class="state">ההצעה לא נמצאה. ייתכן שנמחקה.</p>
+  }
+</main>

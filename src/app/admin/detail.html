@@ -140,6 +140,28 @@
         }
       </section>
 
+      <section class="proposals">
+        <h2>הצעות</h2>
+        @if (history().length) {
+          <ul>
+            @for (item of history(); track item.proposal.id) {
+              <li>
+                <a [routerLink]="['/admin/proposals', item.proposal.id]">{{ item.other }}</a>
+                <span class="p-state" [attr.data-state]="item.state">{{ stateLabels[item.state] }}</span>
+                <span class="p-date">{{ formatDate(item.proposal.updated_at) }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="facts">עדיין לא הוצעה הצעה לכרטיס הזה.</p>
+        }
+        @if (c.is_complete) {
+          <a class="btn btn-primary btn-small" [routerLink]="['/admin', c.id, 'propose']">הצעה חדשה</a>
+        } @else {
+          <p class="facts">אפשר להציע רק אחרי שהכרטיס שלם.</p>
+        }
+      </section>
+
       <section class="personal-link">
         <h2>קישור אישי לנרשם</h2>
         @if (personalLink(); as link) {

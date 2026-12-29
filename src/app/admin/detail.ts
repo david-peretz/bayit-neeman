@@ -5,6 +5,7 @@ import { DataService, UserFacingError } from '../core/data.service';
 import { EDA_LABELS, FILLED_BY_LABELS, RELIGIOUS_LEVEL_LABELS, maritalLabel } from '../core/labels';
 import { ageOn, formatDate, formatPhone } from '../core/logic';
 import { Registration } from '../core/models';
+import { PROPOSAL_STATE_LABELS, Proposal, proposalState } from '../core/proposals';
 import { missingForComplete } from '../core/staff-card';
 import { Logo } from '../shared/logo';
 
@@ -37,6 +38,9 @@ export class Detail implements OnInit {
   protected readonly photo = signal<string | null>(null);
   protected readonly confirmingDelete = signal(false);
   protected readonly deleting = signal(false);
+  /** ההצעות שהכרטיס הזה משתתף בהן, עם שם הצד השני. */
+  protected readonly history = signal<{ proposal: Proposal; other: string; state: ReturnType<typeof proposalState> }[]>([]);
+  protected readonly stateLabels = PROPOSAL_STATE_LABELS;
   protected readonly personalLink = signal<string | null>(null);
   protected readonly linkBusy = signal(false);
   protected readonly linkError = signal<string | null>(null);
@@ -46,7 +50,10 @@ export class Detail implements OnInit {
     try {
       const card = await this.data.get(this.id());
       this.card.set(card);
-      if (card) this.photo.set(await this.data.photoUrl(card));
+      if (card) {
+        this.photo.set(await this.data.photoUrl(card));
+        void this.loadHistory(card);
+      }
     } catch (err) {
       this.failure.set(err instanceof UserFacingError ? err.message : 'טעינת הכרטיס נכשלה.');
     } finally {
@@ -64,6 +71,24 @@ export class Detail implements OnInit {
     } catch (err) {
       this.failure.set(err instanceof UserFacingError ? err.message : 'מחיקת הכרטיס נכשלה.');
       this.deleting.set(false);
+    }
+  }
+
+  private async loadHistory(card: Registration): Promise<void> {
+    try {
+      const [proposals, cards] = await Promise.all([this.data.listProposals(), this.data.list()]);
+      const names = new Map(cards.map(c => [c.id, `${c.first_name} ${c.last_name}`]));
+      this.history.set(
+        proposals
+          .filter(p => p.man_id === card.id || p.woman_id === card.id)
+          .map(p => ({
+            proposal: p,
+            other: names.get(p.man_id === card.id ? p.woman_id : p.man_id) ?? 'כרטיס שנמחק',
+            state: proposalState(p),
+          })),
+      );
+    } catch {
+      // ההיסטוריה אינה חיונית להצגת הכרטיס
     }
   }
 

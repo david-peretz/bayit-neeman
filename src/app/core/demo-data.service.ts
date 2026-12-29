@@ -1,7 +1,9 @@
 import { Injectable } from '@angular/core';
 import { DataService, UserFacingError } from './data.service';
 import { hashToken } from './card-link';
+import { ageOn } from './logic';
 import { NewRegistration, OwnCard, Registration, Shadchan, StaffCard } from './models';
+import { Answer, ExposedCard, Proposal, ProposalPatch, ProposalView, Side } from './proposals';
 
 const wait = (ms = 250) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -27,6 +29,7 @@ function sample(n: number, over: Partial<Registration>): Registration {
 export class DemoDataService extends DataService {
   private signedIn = false;
   private readonly photos = new Map<string, string>();
+  private proposals: Proposal[] = [];
   /** מזהה כרטיס -> גיבוב הסוד של הקישור האישי */
   private readonly tokens = new Map<string, string>();
   private rows: Registration[] = [
@@ -137,6 +140,7 @@ export class DemoDataService extends DataService {
   async remove(registration: Registration): Promise<void> {
     await wait();
     this.rows = this.rows.filter(r => r.id !== registration.id);
+    this.proposals = this.proposals.filter(p => p.man_id !== registration.id && p.woman_id !== registration.id);
   }
 
   async saveStaffCard(card: StaffCard, photo: Blob | null, existing: Registration | null): Promise<void> {
@@ -148,5 +152,94 @@ export class DemoDataService extends DataService {
     } else {
       this.rows = [{ ...card, created_at: new Date().toISOString(), created_by: 'demo@example.org' }, ...this.rows];
     }
+  }
+
+  async listProposals(): Promise<Proposal[]> {
+    await wait();
+    return [...this.proposals].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  }
+
+  async getProposal(id: string): Promise<Proposal | null> {
+    await wait();
+    return this.proposals.find(p => p.id === id) ?? null;
+  }
+
+  async createProposal(manId: string, womanId: string): Promise<string> {
+    await wait(300);
+    if (this.proposals.some(p => p.man_id === manId && p.woman_id === womanId)) {
+      throw new UserFacingError('הזוג הזה כבר הוצע בעבר. ההצעה הקיימת מופיעה בכרטיס.');
+    }
+    const now = new Date().toISOString();
+    const id = crypto.randomUUID();
+    this.proposals.push({
+      id, created_at: now, updated_at: now, created_by: 'demo@example.org', man_id: manId, woman_id: womanId,
+      status: 'open', man_answer: null, man_answered_at: null, woman_answer: null, woman_answered_at: null,
+      man_token_hash: null, woman_token_hash: null, note: null,
+    });
+    return id;
+  }
+
+  async updateProposal(id: string, patch: ProposalPatch): Promise<void> {
+    await wait();
+    const now = new Date().toISOString();
+    this.proposals = this.proposals.map(p => {
+      if (p.id !== id) return p;
+      const next = { ...p, ...patch, updated_at: now };
+      if ('man_answer' in patch) next.man_answered_at = patch.man_answer ? now : null;
+      if ('woman_answer' in patch) next.woman_answered_at = patch.woman_answer ? now : null;
+      return next;
+    });
+  }
+
+  async setProposalToken(id: string, side: Side, tokenHash: string): Promise<void> {
+    await wait();
+    this.proposals = this.proposals.map(p => (p.id === id ? { ...p, [`${side}_token_hash`]: tokenHash } : p));
+  }
+
+  async deleteProposal(id: string): Promise<void> {
+    await wait();
+    this.proposals = this.proposals.filter(p => p.id !== id);
+  }
+
+  private async sideOf(p: Proposal, token: string): Promise<Side | null> {
+    const hash = await hashToken(token);
+    return p.man_token_hash === hash ? 'man' : p.woman_token_hash === hash ? 'woman' : null;
+  }
+
+  async viewProposal(id: string, token: string): Promise<ProposalView | null> {
+    await wait();
+    const p = this.proposals.find(x => x.id === id);
+    const side = p ? await this.sideOf(p, token) : null;
+    if (!p || !side) return null;
+    const mine = side === 'man' ? p.man_answer : p.woman_answer;
+    const theirs = side === 'man' ? p.woman_answer : p.man_answer;
+    const o = this.rows.find(r => r.id === (side === 'man' ? p.woman_id : p.man_id));
+    if (!o) return null;
+    const state = p.status === 'closed' || mine === 'no' || theirs === 'no'
+      ? 'inactive' : mine === 'yes' && theirs === 'yes' ? 'mutual' : 'open';
+    const other: ExposedCard = {
+      first_name: o.first_name, gender: o.gender!, age: ageOn(o.birth_date!), city: o.city!,
+      marital_status: o.marital_status!, children_count: o.children_count, religious_level: o.religious_level!,
+      eda: o.eda, height_cm: o.height_cm, occupation: o.occupation!, education: o.education,
+      about: o.about!, looking_for: o.looking_for!,
+    };
+    return {
+      side, state, my_answer: mine,
+      other: state === 'inactive' ? null : other,
+      contact: state === 'mutual' ? { last_name: o.last_name, phone: o.phone } : null,
+    };
+  }
+
+  async answerProposal(id: string, token: string, answer: Answer): Promise<ProposalView | null> {
+    await wait(300);
+    const p = this.proposals.find(x => x.id === id);
+    const side = p ? await this.sideOf(p, token) : null;
+    if (!p || !side) return null;
+    const mine = side === 'man' ? p.man_answer : p.woman_answer;
+    const theirs = side === 'man' ? p.woman_answer : p.man_answer;
+    if (p.status === 'open' && mine === null && theirs !== 'no') {
+      await this.updateProposal(id, side === 'man' ? { man_answer: answer } : { woman_answer: answer });
+    }
+    return this.viewProposal(id, token);
   }
 }

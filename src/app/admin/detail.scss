@@ -104,3 +104,21 @@ dt .relation { color: var(--muted); font-weight: 400; }
   p { color: var(--muted); max-width: 56ch; }
   input { font-size: .9rem; text-align: left; }
 }
+
+.proposals {
+  justify-items: start;
+
+  ul { list-style: none; margin: 0; padding: 0; justify-self: stretch; }
+  li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: .1rem 1rem;
+    padding-block: .6rem;
+    border-top: 1px solid var(--mist);
+    &:first-child { border-top: 0; padding-top: 0; }
+  }
+  li a { font-weight: 600; }
+  .p-state { color: var(--muted); font-size: .9rem; font-weight: 600; }
+  .p-state[data-state='mutual'], .p-state[data-state='met'] { color: var(--ok); }
+  .p-date { grid-column: 1 / -1; color: var(--muted); font-size: .85rem; }
+}
