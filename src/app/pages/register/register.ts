@@ -105,6 +105,8 @@ export class Register implements OnInit, OnDestroy {
   protected readonly loadFailed = signal<string | null>(null);
   /** נתיב התמונה ששמורה כבר במאגר ועדיין לא הוסרה או הוחלפה. */
   protected readonly keptPhotoPath = signal<string | null>(null);
+  /** קישור זמני להצגת התמונה השמורה לבעל הקישור האישי. */
+  protected readonly keptPhotoUrl = signal<string | null>(null);
   protected readonly confirmingDelete = signal(false);
   protected readonly deleting = signal(false);
   private own: { card: OwnCard; token: string } | null = null;
@@ -194,6 +196,7 @@ export class Register implements OnInit, OnDestroy {
     this.submitted.set(false);
     this.confirmingDelete.set(false);
     this.own = null;
+    this.keptPhotoUrl.set(null);
     this.removePhoto();
     const link = parseCardLink(fragment);
     if (!link) {
@@ -209,6 +212,13 @@ export class Register implements OnInit, OnDestroy {
       }
       this.own = { card, token: link.token };
       this.keptPhotoPath.set(card.photo_path);
+      if (card.photo_path) {
+        // לא מעכב את טעינת הטופס; אם נכשל, מוצגת ההודעה "יש תמונה שמורה במאגר".
+        void this.data.myCardPhotoUrl(link.id, link.token).then(
+          url => { if (this.own?.card.id === card.id) this.keptPhotoUrl.set(url); },
+          () => {},
+        );
+      }
       const [y, m, d] = card.birth_date ? card.birth_date.split('-').map(Number) : [0, 0, 0];
       this.form.patchValue({
         filled_by: card.filled_by, filler_name: card.filler_name ?? '', filler_phone: card.filler_phone ?? '',

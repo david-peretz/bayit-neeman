@@ -11,6 +11,8 @@ export abstract class DataService {
 
   /** הכרטיס של בעל הקישור האישי, או null אם הקישור אינו תקף. */
   abstract myCard(id: string, token: string): Promise<OwnCard | null>;
+  /** קישור זמני לתמונה השמורה של בעל הקישור האישי, או null אם אין תמונה או שהקישור אינו תקף. */
+  abstract myCardPhotoUrl(id: string, token: string): Promise<string | null>;
   /** בעל הקישור מעדכן את הכרטיס שלו. photo (אם יש) מועלה לנתיב card.photo_path. */
   abstract updateMyCard(token: string, card: NewRegistration, photo: Blob | null): Promise<void>;
   abstract deleteMyCard(id: string, token: string): Promise<void>;

@@ -35,6 +35,11 @@ export class SupabaseDataService extends DataService {
     return (data as OwnCard | null) ?? null;
   }
 
+  async myCardPhotoUrl(id: string, token: string): Promise<string | null> {
+    const { data, error } = await this.client.functions.invoke('my-card-photo', { body: { id, token } });
+    return error ? null : (data as { url?: string | null } | null)?.url ?? null;
+  }
+
   async updateMyCard(token: string, card: NewRegistration, photo: Blob | null): Promise<void> {
     if (photo && card.photo_path) {
       const { error } = await this.client.storage

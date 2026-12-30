@@ -191,7 +191,7 @@
 
       <div class="field">
         <span class="label">תמונה <span class="optional">(לא חובה, מומלץ)</span></span>
-        <span class="hint">תמונה עדכנית וברורה. רק צוות השידוכים רואה אותה.</span>
+        <span class="hint">תמונה עדכנית וברורה. רק צוות השידוכים רואה אותה{{ editing ? ', וגם מי שמחזיק בקישור האישי הזה' : '' }}.</span>
         <div class="photo">
           @if (photoPreview(); as src) {
             <img [src]="src" alt="התמונה שצורפה">
@@ -203,7 +203,11 @@
               <button type="button" class="btn btn-ghost btn-small" (click)="removePhoto()">הסרת התמונה</button>
             </div>
           } @else if (keptPhotoPath()) {
-            <div class="kept-photo">יש תמונה שמורה במאגר</div>
+            @if (keptPhotoUrl(); as src) {
+              <img [src]="src" alt="התמונה השמורה במאגר" (error)="keptPhotoUrl.set(null)">
+            } @else {
+              <div class="kept-photo">יש תמונה שמורה במאגר</div>
+            }
             <div class="photo-actions">
               <label class="btn btn-ghost btn-small" [class.busy]="photoBusy()">
                 {{ photoBusy() ? 'מעבד את התמונה…' : 'החלפת תמונה' }}

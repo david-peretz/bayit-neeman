@@ -88,6 +88,11 @@ export class DemoDataService extends DataService {
     return own;
   }
 
+  async myCardPhotoUrl(id: string, token: string): Promise<string | null> {
+    const card = await this.myCard(id, token);
+    return card?.photo_path ? this.photos.get(card.photo_path) ?? null : null;
+  }
+
   async updateMyCard(token: string, card: NewRegistration, photo: Blob | null): Promise<void> {
     await wait(400);
     if (!(await this.owns(card.id, token))) throw new UserFacingError('הקישור האישי כבר אינו תקף. פנו לצוות השידוכים לקבלת קישור חדש.');
