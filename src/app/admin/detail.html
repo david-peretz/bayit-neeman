@@ -155,10 +155,10 @@
         } @else {
           <p class="facts">עדיין לא הוצעה הצעה לכרטיס הזה.</p>
         }
-        @if (c.is_complete) {
+        @if (c.gender) {
           <a class="btn btn-primary btn-small" [routerLink]="['/admin', c.id, 'propose']">הצעה חדשה</a>
         } @else {
-          <p class="facts">אפשר להציע רק אחרי שהכרטיס שלם.</p>
+          <p class="facts">כדי להציע צריך לעדכן בכרטיס אם זה גבר או אישה.</p>
         }
       </section>
 

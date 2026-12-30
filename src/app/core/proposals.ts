@@ -63,17 +63,18 @@ export function answerLabel(answer: Answer | null, gender: Gender): string {
 export interface ExposedCard {
   first_name: string;
   gender: Gender;
-  age: number;
-  city: string;
-  marital_status: MaritalStatus;
+  // בכרטיס חלקי חלק מהפרטים עדיין חסרים, ולכן השדות האלה יכולים להיות null.
+  age: number | null;
+  city: string | null;
+  marital_status: MaritalStatus | null;
   children_count: number;
-  religious_level: ReligiousLevel;
+  religious_level: ReligiousLevel | null;
   eda: Eda | null;
   height_cm: number | null;
-  occupation: string;
+  occupation: string | null;
   education: string | null;
-  about: string;
-  looking_for: string;
+  about: string | null;
+  looking_for: string | null;
 }
 
 /** מה שצד בהצעה רואה דרך קישור החשיפה שלו. */
@@ -112,4 +113,13 @@ export function agesFit(a: AgePrefs, b: AgePrefs, today: Date = new Date()): boo
   const ageA = a.birth_date ? ageOn(a.birth_date, today) : null;
   const ageB = b.birth_date ? ageOn(b.birth_date, today) : null;
   return withinPrefs(ageB, a) && withinPrefs(ageA, b);
+}
+
+/**
+ * הכרטיסים שאפשר להציע לכרטיס נתון: כל כרטיס מהמין השני, גם חלקי.
+ * כרטיס בלי מין ידוע אינו יכול להשתתף בהצעה.
+ */
+export function proposalCandidates<T extends Pick<Registration, 'id' | 'gender'>>(card: T, cards: T[]): T[] {
+  if (!card.gender) return [];
+  return cards.filter(c => c.id !== card.id && !!c.gender && c.gender !== card.gender);
 }

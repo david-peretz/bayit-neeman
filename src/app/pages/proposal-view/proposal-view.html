@@ -45,23 +45,29 @@
       }
 
       <article class="card">
-        <h2>{{ o.first_name }}, {{ female ? 'בת' : 'בן' }} {{ o.age }}</h2>
+        <h2>{{ o.first_name }}@if (o.age !== null) {, {{ female ? 'בת' : 'בן' }} {{ o.age }}}</h2>
         <dl>
-          <div><dt>עיר</dt><dd>{{ o.city }}</dd></div>
-          <div>
-            <dt>מצב משפחתי</dt>
-            <dd>{{ maritalLabel(o.marital_status, o.gender) }}@if (o.marital_status !== 'single') {, {{ o.children_count === 0 ? 'בלי ילדים' : o.children_count === 1 ? 'ילד אחד' : o.children_count + ' ילדים' }}}</dd>
-          </div>
-          <div><dt>רמה דתית</dt><dd>{{ levelLabels[o.religious_level] }}</dd></div>
+          @if (o.city) { <div><dt>עיר</dt><dd>{{ o.city }}</dd></div> }
+          @if (o.marital_status; as marital) {
+            <div>
+              <dt>מצב משפחתי</dt>
+              <dd>{{ maritalLabel(marital, o.gender) }}@if (marital !== 'single') {, {{ o.children_count === 0 ? 'בלי ילדים' : o.children_count === 1 ? 'ילד אחד' : o.children_count + ' ילדים' }}}</dd>
+            </div>
+          }
+          @if (o.religious_level; as level) { <div><dt>רמה דתית</dt><dd>{{ levelLabels[level] }}</dd></div> }
           @if (o.eda) { <div><dt>עדה</dt><dd>{{ edaLabels[o.eda] }}</dd></div> }
           @if (o.height_cm) { <div><dt>גובה</dt><dd>{{ o.height_cm }} ס״מ</dd></div> }
-          <div><dt>עיסוק</dt><dd>{{ o.occupation }}</dd></div>
+          @if (o.occupation) { <div><dt>עיסוק</dt><dd>{{ o.occupation }}</dd></div> }
           @if (o.education) { <div><dt>לימודים</dt><dd>{{ o.education }}</dd></div> }
         </dl>
-        <h3>{{ female ? 'על עצמה' : 'על עצמו' }}</h3>
-        <p class="prose">{{ o.about }}</p>
-        <h3>{{ female ? 'מה היא מחפשת' : 'מה הוא מחפש' }}</h3>
-        <p class="prose">{{ o.looking_for }}</p>
+        @if (o.about) {
+          <h3>{{ female ? 'על עצמה' : 'על עצמו' }}</h3>
+          <p class="prose">{{ o.about }}</p>
+        }
+        @if (o.looking_for) {
+          <h3>{{ female ? 'מה היא מחפשת' : 'מה הוא מחפש' }}</h3>
+          <p class="prose">{{ o.looking_for }}</p>
+        }
       </article>
 
       @if (v.state === 'open' && !v.my_answer) {

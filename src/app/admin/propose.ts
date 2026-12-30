@@ -4,7 +4,7 @@ import { DataService, UserFacingError } from '../core/data.service';
 import { RELIGIOUS_LEVEL_LABELS, maritalLabel } from '../core/labels';
 import { ageOn } from '../core/logic';
 import { Registration } from '../core/models';
-import { PROPOSAL_STATE_LABELS, Proposal, agesFit, proposalState } from '../core/proposals';
+import { PROPOSAL_STATE_LABELS, Proposal, agesFit, proposalCandidates, proposalState } from '../core/proposals';
 import { Logo } from '../shared/logo';
 
 interface Candidate {
@@ -14,7 +14,7 @@ interface Candidate {
   existing: Proposal | null;
 }
 
-/** בחירת הצד השני להצעה: כרטיסים שלמים מהמין השני, עם אלה שמתאימים בגיל בראש הרשימה. */
+/** בחירת הצד השני להצעה: כרטיסים מהמין השני (גם חלקיים), עם אלה שמתאימים בגיל בראש הרשימה. */
 @Component({
   selector: 'app-propose',
   imports: [RouterLink, Logo],
@@ -39,7 +39,7 @@ interface Candidate {
           <h1>הצעה עבור {{ c.first_name }} {{ c.last_name }}</h1>
         </div>
         <p class="lead">
-          מוצגים כרטיסים שלמים של {{ c.gender === 'male' ? 'נשים' : 'גברים' }}.
+          מוצגים כרטיסים של {{ c.gender === 'male' ? 'נשים' : 'גברים' }}, כולל כרטיסים חלקיים.
           בראש הרשימה מי שהגיל שלהם ושל {{ c.first_name }} מתאים לטווח ששני הצדדים ביקשו.
         </p>
 
@@ -47,6 +47,10 @@ interface Candidate {
           <span>חיפוש</span>
           <input type="search" placeholder="שם, עיר או עיסוק" (input)="text.set($any($event.target).value)">
         </label>
+
+        @if (!c.is_complete) {
+          <p class="notice notice-info">הכרטיס של {{ c.first_name }} חלקי. הצד השני יראה רק את הפרטים שכבר מולאו.</p>
+        }
 
         @if (failure(); as message) { <p class="notice notice-error" role="alert">{{ message }}</p> }
 
@@ -58,12 +62,9 @@ interface Candidate {
               <li class="cand">
                 <div class="info">
                   <a [routerLink]="['/admin', cand.card.id]" class="name">{{ cand.card.first_name }} {{ cand.card.last_name }}</a>
-                  <span class="meta">
-                    @if (cand.age !== null) { {{ cand.card.gender === 'female' ? 'בת' : 'בן' }} {{ cand.age }}, }
-                    {{ cand.card.city }}, {{ cand.card.religious_level ? levelLabels[cand.card.religious_level] : '' }},
-                    {{ cand.card.marital_status ? maritalLabel(cand.card.marital_status, cand.card.gender ?? '') : '' }}
-                  </span>
-                  <span class="meta">{{ cand.card.occupation }}</span>
+                  @if (!cand.card.is_complete) { <span class="badge">כרטיס חלקי</span> }
+                  <span class="meta">{{ meta(cand) }}</span>
+                  @if (cand.card.occupation) { <span class="meta">{{ cand.card.occupation }}</span> }
                   @if (cand.fits) { <span class="badge" data-state="one_yes">הגילים מתאימים לשני הצדדים</span> }
                 </div>
                 @if (cand.existing; as p) {
@@ -93,6 +94,16 @@ export class Propose implements OnInit {
   protected readonly stateLabels = PROPOSAL_STATE_LABELS;
   protected readonly maritalLabel = maritalLabel;
   protected readonly state = proposalState;
+  /** שורת הפרטים של מועמד, בלי פסיקים ריקים כשפרט חסר. */
+  protected readonly meta = (cand: Candidate): string => {
+    const c = cand.card;
+    return [
+      cand.age !== null ? `${c.gender === 'female' ? 'בת' : 'בן'} ${cand.age}` : null,
+      c.city,
+      c.religious_level ? RELIGIOUS_LEVEL_LABELS[c.religious_level] : null,
+      c.marital_status ? maritalLabel(c.marital_status, c.gender ?? '') : null,
+    ].filter(Boolean).join(', ');
+  };
 
   protected readonly loading = signal(true);
   protected readonly blocked = signal<string | null>(null);
@@ -131,11 +142,11 @@ export class Propose implements OnInit {
       const card = cards.find(c => c.id === this.id()) ?? null;
       if (!card) {
         this.blocked.set('הכרטיס לא נמצא. ייתכן שנמחק.');
-      } else if (!card.is_complete || !card.gender) {
-        this.blocked.set('אפשר להציע רק לכרטיס שלם. השלימו את הפרטים החסרים ואת אישור המועמד/ת, ואז חזרו לכאן.');
+      } else if (!card.gender) {
+        this.blocked.set('כדי להציע צריך לדעת אם זה כרטיס של גבר או של אישה. עדכנו את זה בכרטיס, ואז חזרו לכאן.');
       } else {
         this.card.set(card);
-        this.others.set(cards.filter(c => c.is_complete && c.gender && c.gender !== card.gender));
+        this.others.set(proposalCandidates(card, cards));
         this.proposals.set(proposals);
       }
     } catch (err) {

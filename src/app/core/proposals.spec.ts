@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agesFit, answerLabel, buildProposalLink, isActive, proposalState, whatsappLink } from './proposals';
+import { agesFit, answerLabel, proposalCandidates, buildProposalLink, isActive, proposalState, whatsappLink } from './proposals';
 
 const p = (status: 'open' | 'met' | 'closed', man: 'yes' | 'no' | null, woman: 'yes' | 'no' | null) =>
   ({ status, man_answer: man, woman_answer: woman });
@@ -66,5 +66,22 @@ describe('agesFit', () => {
     expect(agesFit(person('1998-01-01', null, 26), person('2001-01-01', 27, null), today)).toBe(true);
     expect(agesFit(person(null, 20, 22), person('1980-01-01', 20, 22), today)).toBe(false);
     expect(agesFit(person(null, null, null), person('1980-01-01', 20, 22), today)).toBe(true);
+  });
+});
+
+describe('proposalCandidates', () => {
+  const c = (id: string, gender: 'male' | 'female' | null, is_complete = true) => ({ id, gender, is_complete });
+
+  it('offers cards of the other gender, partial cards included', () => {
+    const woman = c('w', 'female');
+    const cards = [woman, c('m1', 'male'), c('m2', 'male', false), c('w2', 'female'), c('x', null, false)];
+    expect(proposalCandidates(woman, cards).map(x => x.id)).toEqual(['m1', 'm2']);
+  });
+  it('lets a partial card with a known gender be proposed', () => {
+    const man = c('m', 'male', false);
+    expect(proposalCandidates(man, [man, c('w', 'female')]).map(x => x.id)).toEqual(['w']);
+  });
+  it('offers nothing for a card without a gender', () => {
+    expect(proposalCandidates(c('x', null, false), [c('w', 'female'), c('m', 'male')])).toEqual([]);
   });
 });
