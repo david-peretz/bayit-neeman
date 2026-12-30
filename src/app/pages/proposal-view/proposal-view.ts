@@ -33,6 +33,8 @@ export class ProposalViewPage implements OnInit {
   /** התשובה שממתינה לאישור לפני שליחה. אי אפשר לשנות תשובה אחרי ששולחים. */
   protected readonly pending = signal<Answer | null>(null);
   protected readonly sending = signal(false);
+  /** קישור זמני לתמונה של הצד השני. נטען רק כששני הצדדים הסכימו. */
+  protected readonly photoUrl = signal<string | null>(null);
   private link: { id: string; token: string } | null = null;
 
   ngOnInit(): void {
@@ -47,6 +49,7 @@ export class ProposalViewPage implements OnInit {
     this.failure.set(null);
     this.pending.set(null);
     this.view.set(null);
+    this.photoUrl.set(null);
     this.link = parseCardLink(fragment);
     if (!this.link) {
       this.invalid.set(true);
@@ -55,13 +58,27 @@ export class ProposalViewPage implements OnInit {
     }
     try {
       const view = await this.data.viewProposal(this.link.id, this.link.token);
-      if (view) this.view.set(view);
+      if (view) this.show(view);
       else this.invalid.set(true);
     } catch (err) {
       this.failure.set(err instanceof UserFacingError ? err.message : 'טעינת ההצעה נכשלה. רעננו את הדף ונסו שוב.');
     } finally {
       this.loading.set(false);
     }
+  }
+
+  private show(view: ProposalView): void {
+    this.view.set(view);
+    const link = this.link;
+    if (view.state !== 'mutual' || !link) {
+      this.photoUrl.set(null);
+      return;
+    }
+    // לא מעכב את הצגת פרטי הקשר; אם אין תמונה או שהטעינה נכשלה, מוצגת הפניה לשדכן.
+    void this.data.proposalPhotoUrl(link.id, link.token).then(
+      url => { if (this.link === link) this.photoUrl.set(url); },
+      () => {},
+    );
   }
 
   protected async send(): Promise<void> {
@@ -72,7 +89,7 @@ export class ProposalViewPage implements OnInit {
     try {
       const view = await this.data.answerProposal(this.link.id, this.link.token, answer);
       if (view) {
-        this.view.set(view);
+        this.show(view);
         this.pending.set(null);
       } else {
         this.invalid.set(true);

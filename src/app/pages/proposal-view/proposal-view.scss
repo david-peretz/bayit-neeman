@@ -65,3 +65,11 @@ dl {
 .buttons { display: flex; flex-wrap: wrap; gap: .75rem; }
 .buttons .btn { min-width: 8.5rem; min-height: 3.2rem; }
 .hint { color: var(--muted); font-size: .95rem; max-width: 50ch; }
+
+.contact-photo {
+  width: min(100%, 16rem);
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: var(--radius);
+  border: 1.5px solid #a9d3bc;
+}

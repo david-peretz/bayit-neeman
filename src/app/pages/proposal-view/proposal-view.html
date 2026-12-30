@@ -32,7 +32,7 @@
           סימנתם שיש עניין. כש{{ o.first_name }} {{ female ? 'תענה' : 'יענה' }}, השדכן יעדכן אתכם.
         } @else {
           צוות השידוכים של הקהילה חושב ש{{ o.first_name }} {{ female ? 'יכולה' : 'יכול' }} להתאים לכם.
-          שם המשפחה והטלפון ייחשפו לשני הצדדים רק אם שניכם תסמנו שיש עניין.
+          שם המשפחה, הטלפון והתמונה ייחשפו לשני הצדדים רק אם שניכם תסמנו שיש עניין.
         }
       </p>
 
@@ -40,7 +40,12 @@
         <section class="contact">
           <h2>{{ o.first_name }} {{ contact.last_name }}</h2>
           <a class="btn btn-primary" [href]="'tel:' + contact.phone" dir="ltr">{{ formatPhone(contact.phone) }}</a>
-          <p>תמונה אפשר לבקש מהשדכן. בהצלחה!</p>
+          @if (photoUrl(); as src) {
+            <img class="contact-photo" [src]="src" [alt]="'תמונה של ' + o.first_name" (error)="photoUrl.set(null)">
+            <p>בהצלחה!</p>
+          } @else {
+            <p>אם אין כאן תמונה, אפשר לבקש אותה מהשדכן. בהצלחה!</p>
+          }
         </section>
       }
 
@@ -86,7 +91,7 @@
             </h2>
             <p class="hint">
               @if (pending() === 'yes') {
-                אם גם {{ o.first_name }} {{ female ? 'תסמן' : 'יסמן' }} שיש עניין, השם המלא והטלפון שלכם ייחשפו {{ female ? 'לה' : 'לו' }}.
+                אם גם {{ o.first_name }} {{ female ? 'תסמן' : 'יסמן' }} שיש עניין, השם המלא, הטלפון והתמונה שלכם ייחשפו {{ female ? 'לה' : 'לו' }}.
               } @else {
                 ההצעה תיסגר. אי אפשר לשנות את התשובה אחרי השליחה.
               }

@@ -234,6 +234,11 @@ export class SupabaseDataService extends DataService {
     return (data as ProposalView | null) ?? null;
   }
 
+  async proposalPhotoUrl(id: string, token: string): Promise<string | null> {
+    const { data, error } = await this.client.functions.invoke('proposal-photo', { body: { id, token } });
+    return error ? null : (data as { url?: string | null } | null)?.url ?? null;
+  }
+
   async answerProposal(id: string, token: string, answer: Answer): Promise<ProposalView | null> {
     const { data, error } = await this.client.rpc('proposal_answer', { p_id: id, p_token: token, p_answer: answer });
     if (error) throw new UserFacingError('שמירת התשובה נכשלה. בדקו את החיבור לאינטרנט ונסו שוב.');

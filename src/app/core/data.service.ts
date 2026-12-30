@@ -54,6 +54,8 @@ export abstract class DataService {
   // קישור החשיפה (הצדדים עצמם, בלי התחברות)
   /** מה שצד בהצעה רואה, או null אם הקישור אינו תקף. */
   abstract viewProposal(id: string, token: string): Promise<ProposalView | null>;
+  /** קישור זמני לתמונה של הצד השני בהצעה. null כל עוד לא שני הצדדים הסכימו, או כשאין תמונה. */
+  abstract proposalPhotoUrl(id: string, token: string): Promise<string | null>;
   abstract answerProposal(id: string, token: string, answer: Answer): Promise<ProposalView | null>;
 }
 

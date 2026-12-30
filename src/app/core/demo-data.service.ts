@@ -223,16 +223,24 @@ export class DemoDataService extends DataService {
     const state = p.status === 'closed' || mine === 'no' || theirs === 'no'
       ? 'inactive' : mine === 'yes' && theirs === 'yes' ? 'mutual' : 'open';
     const other: ExposedCard = {
-      first_name: o.first_name, gender: o.gender!, age: ageOn(o.birth_date!), city: o.city!,
-      marital_status: o.marital_status!, children_count: o.children_count, religious_level: o.religious_level!,
-      eda: o.eda, height_cm: o.height_cm, occupation: o.occupation!, education: o.education,
-      about: o.about!, looking_for: o.looking_for!,
+      first_name: o.first_name, gender: o.gender!, age: o.birth_date ? ageOn(o.birth_date) : null, city: o.city,
+      marital_status: o.marital_status, children_count: o.children_count, religious_level: o.religious_level,
+      eda: o.eda, height_cm: o.height_cm, occupation: o.occupation, education: o.education,
+      about: o.about, looking_for: o.looking_for,
     };
     return {
       side, state, my_answer: mine,
       other: state === 'inactive' ? null : other,
       contact: state === 'mutual' ? { last_name: o.last_name, phone: o.phone } : null,
     };
+  }
+
+  async proposalPhotoUrl(id: string, token: string): Promise<string | null> {
+    const view = await this.viewProposal(id, token);
+    const p = this.proposals.find(x => x.id === id);
+    if (!p || view?.state !== 'mutual') return null;
+    const o = this.rows.find(r => r.id === (view.side === 'man' ? p.woman_id : p.man_id));
+    return o?.photo_path ? this.photos.get(o.photo_path) ?? null : null;
   }
 
   async answerProposal(id: string, token: string, answer: Answer): Promise<ProposalView | null> {

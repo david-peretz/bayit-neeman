@@ -59,7 +59,7 @@ export function answerLabel(answer: Answer | null, gender: Gender): string {
   return gender === 'female' ? 'עדיין לא ענתה' : 'עדיין לא ענה';
 }
 
-/** הצד השני כפי שהוא מוצג בקישור החשיפה: בלי שם משפחה, טלפון ותמונה. */
+/** הצד השני כפי שהוא מוצג בקישור החשיפה: בלי שם משפחה, טלפון ותמונה (הם נחשפים רק בהסכמה הדדית). */
 export interface ExposedCard {
   first_name: string;
   gender: Gender;
